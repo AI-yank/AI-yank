@@ -13,8 +13,8 @@
 ## 📊 GitHub Stats
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-dark.svg" />
-  <img width="100%" alt="GitHub statistics and top languages" src="./assets/activity-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-featured-dark.svg" />
+  <img width="100%" alt="GitHub statistics and top languages — CUDA, C++, Python, Rust" src="./assets/activity-featured-light.svg" />
 </picture>
 
 <br />

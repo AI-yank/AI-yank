@@ -50,7 +50,7 @@ def render(values):
             add(f'<rect x="{x}" y="{y}" width="154" height="44" rx="6" fill="{green}" fill-opacity=".06" stroke="{edge}"/>')
             add(f'<circle cx="{x+19}" cy="{y+22}" r="4" fill="{green}"/><text x="{x+33}" y="{y+28}" font-size="16" font-weight="bold">{escape(name)}</text>')
         add('</g></svg>')
-        (ROOT/"assets"/f"activity-{mode}.svg").write_text("\n".join(lines))
+        (ROOT/"assets"/f"activity-featured-{mode}.svg").write_text("\n".join(lines))
 
 def update_projects(counts):
     path = ROOT/"README.md"
