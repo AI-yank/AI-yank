@@ -1,15 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 152" width="960" height="152" role="img" aria-label="Public GitHub statistics">
-<rect x="1" y="1" width="958" height="150" rx="14" fill="#f6fbf6" stroke="#c7dfca"/>
-<text x="30" y="37" font-family="sans-serif" font-size="14" fill="#536f5b">Followers</text>
-<text x="30" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#1a7f37">67</text>
-<path d="M235 25V102" stroke="#c7dfca"/>
-<text x="262" y="37" font-family="sans-serif" font-size="14" fill="#536f5b">Following</text>
-<text x="262" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#1a7f37">81</text>
-<path d="M467 25V102" stroke="#c7dfca"/>
-<text x="494" y="37" font-family="sans-serif" font-size="14" fill="#536f5b">Public repos</text>
-<text x="494" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#1a7f37">9</text>
-<path d="M699 25V102" stroke="#c7dfca"/>
-<text x="726" y="37" font-family="sans-serif" font-size="14" fill="#536f5b">Stars earned</text>
-<text x="726" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#1a7f37">103</text>
-<text x="30" y="126" font-family="sans-serif" font-size="12" fill="#536f5b">Updated 2026-12-16 UTC · Stars earned = all owned public repositories</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 210" width="960" height="210" role="img" aria-label="GitHub stats and top languages">
+<rect x="1" y="1" width="468" height="208" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<rect x="481" y="1" width="478" height="208" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<text x="24" y="32" font-family="sans-serif" font-size="19" font-weight="700" fill="#1a7f37">GitHub Stats</text>
+<text x="505" y="32" font-family="sans-serif" font-size="19" font-weight="700" fill="#1a7f37">Top Languages</text>
+<text x="25" y="62" font-family="sans-serif" font-size="15" fill="#24292f">Stars earned</text>
+<text x="445" y="62" text-anchor="end" font-family="sans-serif" font-size="17" font-weight="700" fill="#1a7f37">103</text>
+<text x="25" y="92" font-family="sans-serif" font-size="15" fill="#24292f">Public repos</text>
+<text x="445" y="92" text-anchor="end" font-family="sans-serif" font-size="17" font-weight="700" fill="#1a7f37">9</text>
+<text x="25" y="122" font-family="sans-serif" font-size="15" fill="#24292f">Followers</text>
+<text x="445" y="122" text-anchor="end" font-family="sans-serif" font-size="17" font-weight="700" fill="#1a7f37">67</text>
+<text x="25" y="152" font-family="sans-serif" font-size="15" fill="#24292f">Following</text>
+<text x="445" y="152" text-anchor="end" font-family="sans-serif" font-size="17" font-weight="700" fill="#1a7f37">81</text>
+<text x="25" y="190" font-family="sans-serif" font-size="10" fill="#57606a">Updated 2026-12-16 UTC · owned public repos</text>
+<text x="505" y="86" font-family="sans-serif" font-size="14" fill="#57606a">Awaiting first refresh</text>
+<text x="505" y="190" font-family="sans-serif" font-size="10" fill="#57606a">Public non-fork repositories · by code bytes</text>
 </svg>

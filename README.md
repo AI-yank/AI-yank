@@ -1,27 +1,25 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
-  <img width="100%" alt="Hi, I'm Kai Yan — Research Scientist | Generative AI and Computer Graphics" src="./assets/banner-light.svg" />
+  <img width="100%" alt="Hi, I'm Kai Yan" src="./assets/banner-light.svg" />
 </picture>
-
-<p align="center">
-  <a href="https://yank.ai">Website &amp; Publications</a> · <a href="https://github.com/AI-yank?tab=repositories">Repositories</a>
-</p>
 
 ## 👨‍💻 About Me
 
-> Hi, I'm **Kai Yan** — a research scientist working at the intersection of **generative AI** and **computer graphics**.
+> **AI · Computer Graphics** · [yank.ai](https://yank.ai)
 
-My current research interests include foundation model pretraining, large-scale real and synthetic data, image and video generation, real-time world models, differentiable rendering, and 3D games &amp; visual effects.
+<br />
 
 ## 📊 GitHub Stats
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-dark.svg" />
-  <img width="100%" alt="Public GitHub statistics" src="./assets/activity-light.svg" />
+  <img width="100%" alt="GitHub statistics and top languages" src="./assets/activity-light.svg" />
 </picture>
 
-## 🌟 Selected Research
+<br />
+
+## 🌟 Open Source Projects
 
 <!-- PROJECTS_START -->
 | Project | Stars | Research |
@@ -32,6 +30,8 @@ My current research interests include foundation model pretraining, large-scale 
 | [**Diff-Variance**](https://github.com/AI-yank/Diff-Variance) | ⭐ 7 | Variance-aware differentiable rendering · SIGGRAPH Asia 2024 |
 <!-- PROJECTS_END -->
 
+<br />
+
 ## 🐍 Contribution Activity
 
 <picture>
@@ -40,4 +40,4 @@ My current research interests include foundation model pretraining, large-scale 
   <img width="100%" alt="Animated GitHub contribution activity" src="./assets/snake-light.svg" />
 </picture>
 
-<p align="center"><a href="https://github.com/AI-yank?tab=overview">View contributions and activity</a></p>
+<p align="center"><sub><a href="https://github.com/AI-yank?tab=overview">GitHub activity</a></sub></p>
