@@ -44,13 +44,27 @@ def render(values):
             icons=['★','▣','●','○']
             add(f'<text x="22" y="{y}" font-size="15" fill="{green}">{icons[i]}</text><text x="46" y="{y}" font-size="14">{escape(label)}</text><text x="220" y="{y}" text-anchor="end" font-size="14" font-weight="bold">{escape(str(value))}</text>')
         add(f'<circle cx="329" cy="93" r="41" fill="none" stroke="{green}" stroke-width="5" stroke-opacity=".3"/><circle cx="329" cy="93" r="34" fill="none" stroke="{green}" stroke-dasharray="2 4"/><text x="329" y="98" text-anchor="middle" font-size="23" font-weight="bold" fill="{green}">{values[0][1]}</text><text x="329" y="114" font-size="10" text-anchor="middle">stars</text>')
-        for i, name in enumerate(LANGUAGES):
-            x = 450 + (i % 2) * 168
-            y = 50 + (i // 2) * 57
-            add(f'<rect x="{x}" y="{y}" width="154" height="44" rx="6" fill="{green}" fill-opacity=".06" stroke="{edge}"/>')
-            add(f'<circle cx="{x+19}" cy="{y+22}" r="4" fill="{green}"/><text x="{x+33}" y="{y+28}" font-size="16" font-weight="bold">{escape(name)}</text>')
+        # Four rings encode the profile's chosen order, outermost first.
+        cx, cy = 692, 96
+        axes = [(0,-1),(1,0),(0,1),(-1,0)]
+        for r in (13,26,39,52):
+            grid = " ".join(f"{cx+r*dx},{cy+r*dy}" for dx,dy in axes)
+            add(f'<polygon points="{grid}" fill="none" stroke="{edge}"/>')
+        add(f'<path d="M640 96H744 M692 44V148" stroke="{edge}"/>')
+        points = []
+        for i, (name,(dx,dy)) in enumerate(zip(LANGUAGES,axes)):
+            y = 62 + 29*i
+            add(f'<text x="451" y="{y}" fill="{green}" font-size="13" font-weight="bold">0{i+1}</text><text x="483" y="{y}" font-size="15">{escape(name)}</text>')
+            add(f'<text x="{cx+71*dx}" y="{cy+64*dy+4}" text-anchor="middle" fill="{muted}" font-size="11">{escape(name)}</text>')
+            r = 52 - 13*i
+            points.append(f"{cx+r*dx},{cy+r*dy}")
+        shape = " ".join(points)
+        add(f'<polygon points="{shape}" fill="{green}" fill-opacity=".22" stroke="{green}" stroke-width="2" stroke-linejoin="round"><animate attributeName="fill-opacity" values=".16;.32;.16" dur="4s" repeatCount="indefinite"/></polygon>')
+        for point in points:
+            x,y = point.split(",")
+            add(f'<circle cx="{x}" cy="{y}" r="3" fill="{green}"/>')
         add('</g></svg>')
-        (ROOT/"assets"/f"activity-featured-{mode}.svg").write_text("\n".join(lines))
+        (ROOT/"assets"/f"activity-radar-{mode}.svg").write_text("\n".join(lines))
 
 def update_projects(counts):
     path = ROOT/"README.md"
