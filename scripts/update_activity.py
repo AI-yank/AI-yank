@@ -10,7 +10,6 @@ PROJECTS = [
     ("uiuc-graphics/psdr-cuda", "PSDR-CUDA", "Path-space differentiable rendering", 169),
     ("AI-yank/psdr-jit", "PSDR-JIT", "Unbiased physically based differentiable rendering", 60),
     ("AI-yank/psdr-room", "PSDR-Room", "Single-photo scene reconstruction · SIGGRAPH Asia 2023", 34),
-    ("AI-yank/Diff-Variance", "Diff-Variance", "Variance-aware differentiable rendering · SIGGRAPH Asia 2024", 7),
 ]
 def request(path):
     h = {"Accept": "application/vnd.github+json", "User-Agent": "AI-yank-profile"}

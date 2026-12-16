@@ -27,7 +27,6 @@
 | [**uiuc-graphics/psdr-cuda**](https://github.com/uiuc-graphics/psdr-cuda) | ⭐ 169 | Path-space differentiable rendering |
 | [**AI-yank/psdr-jit**](https://github.com/AI-yank/psdr-jit) | ⭐ 60 | Unbiased physically based differentiable rendering |
 | [**AI-yank/psdr-room**](https://github.com/AI-yank/psdr-room) | ⭐ 34 | Single-photo scene reconstruction · SIGGRAPH Asia 2023 |
-| [**AI-yank/Diff-Variance**](https://github.com/AI-yank/Diff-Variance) | ⭐ 7 | Variance-aware differentiable rendering · SIGGRAPH Asia 2024 |
 <!-- PROJECTS_END -->
 
 <br />
