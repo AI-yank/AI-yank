@@ -1,57 +1,60 @@
-"""Generate original animated terminal/pixel banners in GitHub green."""
+"""Draw the greeting as a field of animated GitHub contribution cells."""
 from pathlib import Path
 from random import Random
-ROOT=Path(__file__).resolve().parents[1]
-K=["10001","10010","10100","11000","10100","10010","10001"]
-Y=["10001","10001","01010","00100","00100","00100","00100"]
-# An original block-type monogram, with an extra column of spacing.
-bitmap=[k+'00'+y for k,y in zip(K,Y)]
-for mode in ('dark','light'):
- dark=mode=='dark'
- bg,border,fg,muted,accent,cell,glow,colors=(
- ('#0d1611','#263c2e','#e8f5ea','#91a99b','#39d353','#18271e','#185c30',['#238636','#26a641','#39d353','#56e36a'])
- if dark else ('#f6fbf6','#c7dfca','#173b24','#536f5b','#1a7f37','#e2efe4','#b0e4bd',['#2da44e','#238636','#40b955','#1e8940']))
- rng=Random(82)
- e=[f'''<svg xmlns="http://www.w3.org/2000/svg" width="960" height="220" viewBox="0 0 960 220" role="img" aria-label="Hi, I'm Kai Yan">
- <defs>
-  <radialGradient id="halo"><stop stop-color="{glow}" stop-opacity=".55"/><stop offset="1" stop-color="{bg}" stop-opacity="0"/></radialGradient>
-  <clipPath id="card"><rect x="1" y="1" width="958" height="218" rx="15"/></clipPath>
- </defs>
- <style>
- .pixel {{ transform-box:fill-box; transform-origin:center; animation:reveal .9s cubic-bezier(.18,.82,.3,1) both, breathe 3.4s ease-in-out infinite; }}
- .spark {{ animation:twinkle 4s ease-in-out infinite; }}
- .caret {{animation:blink 1.15s steps(1,end) infinite}}
- @keyframes reveal {{ 0% {{ opacity:0; transform:translate(var(--dx),var(--dy)) scale(.3); }} 100% {{opacity:1;transform:translate(0,0) scale(1)}} }}
- @keyframes breathe {{0%,100%{{filter:brightness(1)}}50%{{filter:brightness(1.24)}}}}
- @keyframes twinkle {{0%,100%{{opacity:.25}}50%{{opacity:.90}}}}
- @keyframes blink {{0%,50%{{opacity:1}}51%,100%{{opacity:0}}}}
- @media(prefers-reduced-motion:reduce){{.pixel,.spark,.caret{{animation:none!important;}}}}
- </style>
- <rect x="1" y="1" width="958" height="218" rx="15" fill="{bg}" stroke="{border}"/>
- <g clip-path="url(#card)">
- <ellipse cx="738" cy="110" rx="263" ry="185" fill="url(#halo)"/>
- <g fill="{cell}">''']
- for i in range(43):
-  for j in range(22):
-   x=553+i*9.2;y=10+j*9.2
-   e.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="6.6" height="6.6" rx="1.1"/>')
- e.append('</g>')
- # Bold pixel KY monogram, each logical pixel is a 2x2 patch of individually animated cells.
- for row,line in enumerate(bitmap):
-  for col,v in enumerate(line):
-   if v!='1': continue
-   for yy in range(2):
-    for xx in range(2):
-     x=644+(col*2+xx)*9.2; y=42+(row*2+yy)*9.2
-     delay=col*.035+row*.029+rng.random()*.16; dx=rng.uniform(-65,65); dy=rng.uniform(-55,55)
-     e.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="6.6" height="6.6" rx="1.2" fill="{rng.choice(colors)}" class="pixel" style="--dx:{dx:.1f}px;--dy:{dy:.1f}px;animation-delay:{delay:.2f}s,{delay+1.1:.2f}s"/>')
- for i in range(46):
-  col=rng.randrange(43);row=rng.randrange(22)
-  if 10<=col<=34 and 2<=row<=17:continue
-  x=553+col*9.2;y=10+row*9.2
-  e.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="6.6" height="6.6" rx="1.2" fill="{accent}" class="spark" opacity=".5" style="animation-delay:{rng.random()*4:.2f}s"/>')
- e.append(f'''<g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
- <text x="47" y="124" font-size="41" font-weight="700" letter-spacing="-2" fill="{fg}">Hi, I'm Kai Yan</text>
- <rect x="390" y="93" width="12" height="31" rx="1" fill="{accent}" class="caret"/>
- </g></g></svg>''')
- (ROOT/'assets'/f'banner-{mode}.svg').write_text('\n'.join(e))
+ROOT = Path(__file__).resolve().parents[1]
+glyphs = {
+'H':[99]*4+[127]+[99]*5,
+'i':[6,6,0,14,6,6,6,6,6,15],
+',':[0]*8+[3,3,1,2],
+'I':[63]+[12]*8+[63],
+"'":[3,3,1,2],
+'m':[0]*3+[990]+[819]*6,
+'K':[99,102,108,120,112,120,108,102,99,99],
+'a':[0]*3+[62,3,63,99,99,103,59],
+'Y':[195,195,102,102,60,24,24,24,24,24],
+'n':[0]*3+[110,115]+[99]*5,
+' ':[0]}
+widths=dict(zip("Hi,I'mKaYn ",[7,4,2,6,2,10,7,7,8,7,4]))
+greeting="Hi, I'm Kai Yan"
+width=sum(widths[c]+1 for c in greeting)-1
+for dark in [True,False]:
+    rng=Random(14)
+    bg,edge,grid,ink,dim,accent,colors=(
+        ('#0b120e','#24382b','#16231b','#e6edf3','#8ba698','#39d353',['#26a641','#2ea043','#39d353','#56e36a']) if dark else
+        ('#f7fbf8','#caddcf','#e3efe6','#1b3526','#50745f','#1a7f37',['#116329','#1a7f37','#238636','#2da44e']))
+    out=[f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 250" width="800" height="250" role="img" aria-label="Hi, I'm Kai Yan">
+<defs><radialGradient id="g" cx="70%" cy="48%" r="53%"><stop stop-color="{accent}" stop-opacity=".12"/><stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient>
+<pattern id="cells" x="72" y="85" width="6.2" height="6.2" patternUnits="userSpaceOnUse"><rect width="4.7" height="4.7" rx="1.2" fill="{grid}"/></pattern></defs>
+<style>
+text{{font-family:monospace;font-weight:600;letter-spacing:1px}}
+@keyframes gather{{from{{opacity:0;transform:translate(var(--x),var(--y)) scale(.25)}}to{{opacity:1;transform:translate(0,0) scale(1)}}}}
+@keyframes pulse{{0%,100%{{opacity:1}}50%{{opacity:.61}}}}
+@keyframes blink{{50%{{opacity:0}}}}
+.p{{transform-box:fill-box;transform-origin:center;animation:gather .75s ease-out var(--d) backwards,pulse 3.8s ease-in-out var(--t) infinite}}
+.c{{animation:blink 1.2s steps(2,end) infinite}}
+@media(prefers-reduced-motion:reduce){{.p,.c{{animation:none}}}}
+</style>
+<rect x=".5" y=".5" width="799" height="249" rx="16" fill="{bg}" stroke="{edge}"/>
+<rect x="1" y="1" width="798" height="248" rx="16" fill="url(#g)"/>
+<text x="38" y="34" font-size="13" fill="{ink}">&gt;_ ~/AI-yank</text>
+<rect x="148" y="23" width="6" height="13" rx="1" fill="{accent}" class="c"/>
+<path d="M38 43h25" stroke="{accent}" stroke-width="2"/>
+<text x="761" y="34" text-anchor="end" font-size="11" fill="{dim}">AI × GRAPHICS</text>
+<rect x="48" y="61" width="5" height="5" rx="1" fill="{accent}"/>
+<text x="59" y="66" font-size="10" fill="{dim}">HELLO, WORLD</text>
+<text x="752" y="66" text-anchor="end" font-size="10" fill="{dim}">[ AI-YANK ]</text>
+<path d="M56 88V75h13 M731 75h13v13 M56 173v13h13 M731 186h13v-13" fill="none" stroke="{edge}" stroke-width="1.6"/>
+<rect x="72" y="85" width="656" height="92" fill="url(#cells)"/>"""]
+    col=(106-width)//2
+    for char in greeting:
+        for row,bits in enumerate(glyphs[char]):
+            for j in range(widths[char]):
+                if bits & (1<<(widths[char]-1-j)):
+                    x=72+6.2*(col+j);y=85+6.2*(row+2)
+                    out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="4.7" height="4.7" rx="1.2" fill="{rng.choice(colors)}" class="p" style="--x:{rng.randint(-35,35)}px;--y:{rng.randint(-22,22)}px;--d:{x/1200+rng.random()*.12:.2f}s;--t:{rng.random()*3+1:.2f}s"/>')
+        col+=widths[char]+1
+    out.append(f'<text x="50" y="219" font-size="12" fill="{ink}">yank.ai</text>')
+    for j,c in enumerate([grid]+colors):
+        out.append(f'<rect x="{689+j*14}" y="209" width="10" height="10" rx="2" fill="{c}"/>')
+    out.append('</svg>')
+    (ROOT/'assets'/('banner-dark.svg' if dark else 'banner-light.svg')).write_text('\n'.join(out))

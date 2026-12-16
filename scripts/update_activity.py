@@ -41,32 +41,35 @@ def language_totals(repos):
     return totals
 
 def render(values, date, languages=None):
-    languages = languages or {}
-    for mode in ("dark", "light"):
-        b,e,t,s,a = ("#0d1117","#30363d","#e6edf3","#8b949e","#3fb950") if mode=="dark" else ("#ffffff","#d0d7de","#24292f","#57606a","#1a7f37")
-        lines = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 210" width="960" height="210" role="img" aria-label="GitHub stats and top languages">',
-                 f'<rect x="1" y="1" width="468" height="208" rx="12" fill="{b}" stroke="{e}"/>',
-                 f'<rect x="481" y="1" width="478" height="208" rx="12" fill="{b}" stroke="{e}"/>',
-                 f'<text x="24" y="32" font-family="sans-serif" font-size="19" font-weight="700" fill="{a}">GitHub Stats</text>',
-                 f'<text x="505" y="32" font-family="sans-serif" font-size="19" font-weight="700" fill="{a}">Top Languages</text>']
+    import math
+    ranked=sorted((languages or {}).items(),key=lambda item:-item[1])[:4]
+    total=sum((languages or {}).values()) or 1
+    for mode in ("dark","light"):
+        bg,edge,fg,muted,green = ("#0d1117","#30363d","#c9d1d9","#8b949e","#3fb950") if mode=="dark" else ("#ffffff","#d0d7de","#24292f","#57606a","#1a7f37")
+        lines=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 179" width="800" height="179" role="img" aria-label="GitHub statistics and languages by code bytes"><g font-family="Arial,sans-serif" fill="{fg}">']
+        add=lines.append
+        for x,w in [(1,418),(431,368)]:
+            add(f'<rect x="{x}" y="1" width="{w}" height="177" rx="5" stroke="{edge}" fill="{bg}"/>')
+        add(f'<text x="23" y="32" font-size="17" font-weight="bold" fill="{green}">Kai Yan’s GitHub Stats</text>')
+        add(f'<text x="450" y="32" font-size="17" font-weight="bold" fill="{green}">Top Languages</text>')
         for i,(label,value) in enumerate(values):
-            y=62+i*30
-            lines.extend([f'<text x="25" y="{y}" font-family="sans-serif" font-size="15" fill="{t}">{escape(label)}</text>',f'<text x="445" y="{y}" text-anchor="end" font-family="sans-serif" font-size="17" font-weight="700" fill="{a}">{escape(str(value))}</text>'])
-        lines.append(f'<text x="25" y="190" font-family="sans-serif" font-size="10" fill="{s}">{escape(date)}</text>')
-        ranked=sorted(languages.items(), key=lambda p:(-p[1],p[0]))[:4]
-        total=sum(languages.values())
-        palette=[a,"#2ea043","#56d364","#8b949e"]
-        if total:
-            for i,(name,amount) in enumerate(ranked):
-                y=60+i*32
-                p=100*amount/total
-                lines.extend([f'<text x="505" y="{y}" font-family="sans-serif" font-size="14" fill="{t}">{escape(name)}</text>',
-                              f'<text x="935" y="{y}" font-family="sans-serif" font-size="14" fill="{t}" text-anchor="end">{p:.1f}%</text>',
-                              f'<rect x="505" y="{y+7}" width="430" height="5" rx="2.5" fill="{e}"/>',
-                              f'<rect x="505" y="{y+7}" width="{430*p/100:.2f}" height="5" rx="2.5" fill="{palette[i]}"/>'])
-        else:
-            lines.append(f'<text x="505" y="86" font-family="sans-serif" font-size="14" fill="{s}">Awaiting first refresh</text>')
-        lines.extend([f'<text x="505" y="190" font-family="sans-serif" font-size="10" fill="{s}">Public non-fork repositories · by code bytes</text>','</svg>'])
+            y=63+28*i
+            icons=['★','▣','●','○']
+            add(f'<text x="22" y="{y}" font-size="15" fill="{green}">{icons[i]}</text><text x="46" y="{y}" font-size="14">{escape(label)}</text><text x="220" y="{y}" text-anchor="end" font-size="14" font-weight="bold">{escape(str(value))}</text>')
+        add(f'<circle cx="329" cy="93" r="41" fill="none" stroke="{green}" stroke-width="5" stroke-opacity=".3"/><circle cx="329" cy="93" r="34" fill="none" stroke="{green}" stroke-dasharray="2 4"/><text x="329" y="98" text-anchor="middle" font-size="23" font-weight="bold" fill="{green}">{values[0][1]}</text><text x="329" y="114" font-size="10" text-anchor="middle">stars</text>')
+        def diamond(radii):
+            return ' '.join(f'{707+math.sin(i*math.pi/2)*r:.2f},{98-math.cos(i*math.pi/2)*r:.2f}' for i,r in enumerate(radii))
+        for radius in [13,26,39,52]:
+            add(f'<polygon points="{diamond([radius]*4)}" fill="none" stroke="{edge}"/>')
+        add(f'<path d="M655 98h104M707 46v104" stroke="{edge}"/>')
+        rs=[0]*4
+        for i,(name,count) in enumerate(ranked):
+            pct=100*count/total
+            rs[i]=52*count/max(1,ranked[0][1])
+            y=63+28*i
+            add(f'<text x="451" y="{y}" font-size="13">{escape(name)}</text><text x="631" y="{y}" text-anchor="end" font-size="13" fill="{green}">{pct:.1f}%</text>')
+            add(f'<text x="{707+math.sin(i*math.pi/2)*65}" y="{102-math.cos(i*math.pi/2)*62}" text-anchor="middle" font-size="10" fill="{muted}">{escape(dict([("Jupyter Notebook","Jup"),("Python","Py")]).get(name,name[:5]))}</text>')
+        add(f'<polygon points="{diamond(rs)}" fill="{green}" fill-opacity=".27" stroke="{green}" stroke-width="2"/></g></svg>')
         (ROOT/"assets"/f"activity-{mode}.svg").write_text("\n".join(lines))
 
 def update_projects(counts):
@@ -76,9 +79,9 @@ def update_projects(counts):
     if not sep or END not in tail:
         raise ValueError("Project table markers not found")
     _, _, after = tail.partition(END)
-    rows = ["| Project | Stars | Research |", "| :--- | ---: | :--- |"]
+    rows = ["| Organization / Project | Stars | Description |", "| :--- | ---: | :--- |"]
     for slug, name, desc, _ in PROJECTS:
-        rows.append(f"| [**{name}**](https://github.com/{slug}) | ⭐ {counts[slug]:,} | {desc} |")
+        rows.append(f"| [**{slug}**](https://github.com/{slug}) | ⭐ {counts[slug]:,} | {desc} |")
     updated = before + START + "\n" + "\n".join(rows) + "\n" + END + after
     path.write_text(updated)
 def main():
