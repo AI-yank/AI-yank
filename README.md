@@ -13,8 +13,8 @@
 ## 📊 GitHub Stats
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-radar-dark.svg" />
-  <img width="100%" alt="GitHub statistics and top languages — CUDA, C++, Python, Rust" src="./assets/activity-radar-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-share-dark.svg" />
+  <img width="100%" alt="GitHub statistics and personal focus — Python 38.75%, Rust 27.50%, C++ 20.25%, CUDA 13.50%" src="./assets/activity-share-light.svg" />
 </picture>
 
 <br />
