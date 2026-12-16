@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 152" width="960" height="152" role="img" aria-label="Public GitHub statistics">
+<rect x="1" y="1" width="958" height="150" rx="14" fill="#0d1611" stroke="#263c2e"/>
+<text x="30" y="37" font-family="sans-serif" font-size="14" fill="#91a99b">Followers</text>
+<text x="30" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#39d353">67</text>
+<path d="M235 25V102" stroke="#263c2e"/>
+<text x="262" y="37" font-family="sans-serif" font-size="14" fill="#91a99b">Following</text>
+<text x="262" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#39d353">81</text>
+<path d="M467 25V102" stroke="#263c2e"/>
+<text x="494" y="37" font-family="sans-serif" font-size="14" fill="#91a99b">Public repos</text>
+<text x="494" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#39d353">—</text>
+<path d="M699 25V102" stroke="#263c2e"/>
+<text x="726" y="37" font-family="sans-serif" font-size="14" fill="#91a99b">Stars earned</text>
+<text x="726" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#39d353">—</text>
+<text x="30" y="126" font-family="sans-serif" font-size="12" fill="#91a99b">Preview · totals populate on first refresh · Stars earned = owned public repositories (including forks)</text>
+</svg>
