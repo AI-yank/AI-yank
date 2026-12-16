@@ -6,7 +6,7 @@
 
 ## 👨‍💻 About Me
 
-> 👋 Hi, I'm **Kai Yan**. I work on **AI** and **computer graphics**.
+> 👋 Hi, I'm **Kai Yan**. I work on **pretraining**, **generative AI**, and **CGI**.
 
 <br />
 
