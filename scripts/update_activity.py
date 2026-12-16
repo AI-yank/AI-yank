@@ -1,5 +1,5 @@
 """Update public GitHub metrics and research project stars."""
-import json, os, urllib.request
+import math, json, os, urllib.request
 from pathlib import Path
 from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,10 +28,10 @@ def all_owned_public_repos():
         if len(repos) < 100:
             break
         page += 1
-LANGUAGES = ("Python", "Rust", "C++", "CUDA")
+LANGUAGES = ("Python", "Rust", "C++", "CUDA", "JavaScript")
 
 # Custom profile weights, in hundredths of a percent, in LANGUAGES order.
-WEIGHTS = (3875, 2750, 2025, 1350)
+WEIGHTS = (3681, 2613, 1924, 1282, 500)
 if len(WEIGHTS) != len(LANGUAGES) or min(WEIGHTS) < 0 or sum(WEIGHTS) != 10000:
     raise ValueError("Language weights must total 100.00%")
 
@@ -43,24 +43,25 @@ def render(values):
         for x,w in [(1,418),(431,368)]:
             add(f'<rect x="{x}" y="1" width="{w}" height="177" rx="5" stroke="{edge}" fill="{bg}"/>')
         add(f'<text x="23" y="32" font-size="17" font-weight="bold" fill="{green}">Kai Yan’s GitHub Stats</text>')
-        add(f'<text x="450" y="32" font-size="17" font-weight="bold" fill="{green}">Top Languages</text><text x="451" y="169" font-size="10" fill="{muted}">Personal focus</text>')
+        add(f'<text x="450" y="32" font-size="17" font-weight="bold" fill="{green}">Top Languages</text><text x="451" y="168" font-size="10" fill="{muted}">Personal focus</text>')
         for i,(label,value) in enumerate(values):
             y=63+28*i
             icons=['★','▣','●','○']
             add(f'<text x="22" y="{y}" font-size="15" fill="{green}">{icons[i]}</text><text x="46" y="{y}" font-size="14">{escape(label)}</text><text x="220" y="{y}" text-anchor="end" font-size="14" font-weight="bold">{escape(str(value))}</text>')
         add(f'<circle cx="329" cy="93" r="41" fill="none" stroke="{green}" stroke-width="5" stroke-opacity=".3"/><circle cx="329" cy="93" r="34" fill="none" stroke="{green}" stroke-dasharray="2 4"/><text x="329" y="98" text-anchor="middle" font-size="23" font-weight="bold" fill="{green}">{values[0][1]}</text><text x="329" y="114" font-size="10" text-anchor="middle">stars</text>')
         # Scale all axes equally so the largest share reaches the outer ring.
-        cx, cy = 692, 96
-        axes = [(0,-1),(1,0),(0,1),(-1,0)]
+        cx, cy = 696, 99
+        axes = [(math.sin(math.tau*i/5), -math.cos(math.tau*i/5)) for i in range(5)]
         for r in (13,26,39,52):
             grid = " ".join(f"{cx+r*dx},{cy+r*dy}" for dx,dy in axes)
             add(f'<polygon points="{grid}" fill="none" stroke="{edge}"/>')
-        add(f'<path d="M640 96H744 M692 44V148" stroke="{edge}"/>')
+        for dx,dy in axes:
+            add(f'<path d="M{cx} {cy} l{52*dx:.2f} {52*dy:.2f}" stroke="{edge}"/>')
         points = []
         for i, (name,(dx,dy)) in enumerate(zip(LANGUAGES,axes)):
-            y = 62 + 29*i
-            add(f'<text x="451" y="{y}" font-size="15">{escape(name)}</text><text x="589" y="{y}" fill="{green}" text-anchor="end" font-size="14" font-weight="bold">{WEIGHTS[i]/100:.2f}%</text>')
-            add(f'<text x="{cx+71*dx}" y="{cy+64*dy+4}" text-anchor="middle" fill="{muted}" font-size="11">{escape(name)}</text>')
+            y = 55 + 23*i
+            add(f'<text x="451" y="{y}" font-size="15">{escape(name)}</text><text x="584" y="{y}" fill="{green}" text-anchor="end" font-size="14" font-weight="bold">{WEIGHTS[i]/100:.2f}%</text>')
+            add(f'<text x="{cx+68*dx}" y="{cy+68*dy+4}" text-anchor="middle" fill="{muted}" font-size="11">{escape(name)}</text>')
             r = 52 * WEIGHTS[i] / max(WEIGHTS)
             points.append(f"{cx+r*dx:.2f},{cy+r*dy:.2f}")
         shape = " ".join(points)
@@ -69,7 +70,7 @@ def render(values):
             x,y = point.split(",")
             add(f'<circle cx="{x}" cy="{y}" r="3" fill="{green}"/>')
         add('</g></svg>')
-        (ROOT/"assets"/f"activity-share-{mode}.svg").write_text("\n".join(lines))
+        (ROOT/"assets"/f"activity-five-{mode}.svg").write_text("\n".join(lines))
 
 def update_projects(counts):
     path = ROOT/"README.md"

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 179" width="800" height="179" role="img" aria-label="GitHub statistics and featured languages"><g font-family="Arial,sans-serif" fill="#c9d1d9">
+<rect x="1" y="1" width="418" height="177" rx="5" stroke="#30363d" fill="#0d1117"/>
+<rect x="431" y="1" width="368" height="177" rx="5" stroke="#30363d" fill="#0d1117"/>
+<text x="23" y="32" font-size="17" font-weight="bold" fill="#3fb950">Kai Yan’s GitHub Stats</text>
+<text x="450" y="32" font-size="17" font-weight="bold" fill="#3fb950">Top Languages</text><text x="451" y="168" font-size="10" fill="#8b949e">Personal focus</text>
+<text x="22" y="63" font-size="15" fill="#3fb950">★</text><text x="46" y="63" font-size="14">Stars earned</text><text x="220" y="63" text-anchor="end" font-size="14" font-weight="bold">103</text>
+<text x="22" y="91" font-size="15" fill="#3fb950">▣</text><text x="46" y="91" font-size="14">Public repos</text><text x="220" y="91" text-anchor="end" font-size="14" font-weight="bold">9</text>
+<text x="22" y="119" font-size="15" fill="#3fb950">●</text><text x="46" y="119" font-size="14">Followers</text><text x="220" y="119" text-anchor="end" font-size="14" font-weight="bold">67</text>
+<text x="22" y="147" font-size="15" fill="#3fb950">○</text><text x="46" y="147" font-size="14">Following</text><text x="220" y="147" text-anchor="end" font-size="14" font-weight="bold">81</text>
+<circle cx="329" cy="93" r="41" fill="none" stroke="#3fb950" stroke-width="5" stroke-opacity=".3"/><circle cx="329" cy="93" r="34" fill="none" stroke="#3fb950" stroke-dasharray="2 4"/><text x="329" y="98" text-anchor="middle" font-size="23" font-weight="bold" fill="#3fb950">103</text><text x="329" y="114" font-size="10" text-anchor="middle">stars</text>
+<polygon points="696.0,86.0 708.363734711837,94.98277907312568 703.6412082798022,109.51722092687432 688.3587917201978,109.51722092687432 683.636265288163,94.98277907312568" fill="none" stroke="#30363d"/>
+<polygon points="696.0,73.0 720.7274694236739,90.96555814625137 711.2824165596043,120.03444185374863 680.7175834403957,120.03444185374863 671.2725305763261,90.96555814625137" fill="none" stroke="#30363d"/>
+<polygon points="696.0,60.0 733.091204135511,86.94833721937705 718.9236248394064,130.55166278062296 673.0763751605936,130.55166278062296 658.908795864489,86.94833721937705" fill="none" stroke="#30363d"/>
+<polygon points="696.0,47.0 745.454938847348,82.93111629250274 726.5648331192086,141.06888370749726 665.4351668807914,141.06888370749726 646.545061152652,82.93111629250274" fill="none" stroke="#30363d"/>
+<path d="M696 99 l0.00 -52.00" stroke="#30363d"/>
+<path d="M696 99 l49.45 -16.07" stroke="#30363d"/>
+<path d="M696 99 l30.56 42.07" stroke="#30363d"/>
+<path d="M696 99 l-30.56 42.07" stroke="#30363d"/>
+<path d="M696 99 l-49.45 -16.07" stroke="#30363d"/>
+<text x="451" y="55" font-size="15">Python</text><text x="584" y="55" fill="#3fb950" text-anchor="end" font-size="14" font-weight="bold">36.81%</text>
+<text x="696.0" y="35.0" text-anchor="middle" fill="#8b949e" font-size="11">Python</text>
+<text x="451" y="78" font-size="15">Rust</text><text x="584" y="78" fill="#3fb950" text-anchor="end" font-size="14" font-weight="bold">26.13%</text>
+<text x="760.6718431080704" y="81.98684438250358" text-anchor="middle" fill="#8b949e" font-size="11">Rust</text>
+<text x="451" y="101" font-size="15">C++</text><text x="584" y="101" fill="#3fb950" text-anchor="end" font-size="14" font-weight="bold">19.24%</text>
+<text x="735.9693971558881" y="158.0131556174964" text-anchor="middle" fill="#8b949e" font-size="11">C++</text>
+<text x="451" y="124" font-size="15">CUDA</text><text x="584" y="124" fill="#3fb950" text-anchor="end" font-size="14" font-weight="bold">12.82%</text>
+<text x="656.0306028441119" y="158.01315561749644" text-anchor="middle" fill="#8b949e" font-size="11">CUDA</text>
+<text x="451" y="147" font-size="15">JavaScript</text><text x="584" y="147" fill="#3fb950" text-anchor="end" font-size="14" font-weight="bold">5.00%</text>
+<text x="631.3281568919296" y="81.98684438250359" text-anchor="middle" fill="#8b949e" font-size="11">JavaScript</text>
+<polygon points="696.00,47.00 731.11,87.59 711.98,120.99 685.36,113.65 689.28,96.82" fill="#3fb950" fill-opacity=".22" stroke="#3fb950" stroke-width="2" stroke-linejoin="round"><animate attributeName="fill-opacity" values=".16;.32;.16" dur="4s" repeatCount="indefinite"/></polygon>
+<circle cx="696.00" cy="47.00" r="3" fill="#3fb950"/>
+<circle cx="731.11" cy="87.59" r="3" fill="#3fb950"/>
+<circle cx="711.98" cy="120.99" r="3" fill="#3fb950"/>
+<circle cx="685.36" cy="113.65" r="3" fill="#3fb950"/>
+<circle cx="689.28" cy="96.82" r="3" fill="#3fb950"/>
+</g></svg>
