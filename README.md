@@ -1,12 +1,12 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-gaius-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-gaius-light.svg" />
-  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-gaius-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-grid-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-grid-light.svg" />
+  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-grid-light.svg" />
 </picture>
 
 ## 👨‍💻 About Me
 
-> ciallo (∠·ω )⌒★ I am **Gaius**. I work on **pretraining**, **generative AI**, and **CGI**.
+> I work on **pretraining**, **generative AI**, and **CGI**.
 
 <br />
 
