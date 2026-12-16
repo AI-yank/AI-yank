@@ -1,7 +1,7 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-wave-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-wave-light.svg" />
-  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-wave-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-gather-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-gather-light.svg" />
+  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-gather-light.svg" />
 </picture>
 
 ## 👨‍💻 About Me
