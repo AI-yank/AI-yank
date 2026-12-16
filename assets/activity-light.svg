@@ -7,9 +7,9 @@
 <text x="262" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#1a7f37">81</text>
 <path d="M467 25V102" stroke="#c7dfca"/>
 <text x="494" y="37" font-family="sans-serif" font-size="14" fill="#536f5b">Public repos</text>
-<text x="494" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#1a7f37">—</text>
+<text x="494" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#1a7f37">9</text>
 <path d="M699 25V102" stroke="#c7dfca"/>
 <text x="726" y="37" font-family="sans-serif" font-size="14" fill="#536f5b">Stars earned</text>
-<text x="726" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#1a7f37">—</text>
-<text x="30" y="126" font-family="sans-serif" font-size="12" fill="#536f5b">Preview · totals populate on first refresh · Stars earned = owned public repositories (including forks)</text>
+<text x="726" y="89" font-family="sans-serif" font-size="41" font-weight="600" fill="#1a7f37">103</text>
+<text x="30" y="126" font-family="sans-serif" font-size="12" fill="#536f5b">Updated 2026-12-16 UTC · Stars earned = all owned public repositories</text>
 </svg>
