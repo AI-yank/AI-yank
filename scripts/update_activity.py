@@ -31,7 +31,7 @@ def all_owned_public_repos():
 LANGUAGES = ("Python", "Rust", "C++", "CUDA", "JavaScript")
 
 # Custom profile weights, in hundredths of a percent, in LANGUAGES order.
-WEIGHTS = (3681, 2613, 1924, 1282, 500)
+WEIGHTS = (3458, 2455, 1808, 1204, 1075)
 if len(WEIGHTS) != len(LANGUAGES) or min(WEIGHTS) < 0 or sum(WEIGHTS) != 10000:
     raise ValueError("Language weights must total 100.00%")
 
@@ -70,7 +70,7 @@ def render(values):
             x,y = point.split(",")
             add(f'<circle cx="{x}" cy="{y}" r="3" fill="{green}"/>')
         add('</g></svg>')
-        (ROOT/"assets"/f"activity-five-{mode}.svg").write_text("\n".join(lines))
+        (ROOT/"assets"/f"activity-focus-{mode}.svg").write_text("\n".join(lines))
 
 def update_projects(counts):
     path = ROOT/"README.md"

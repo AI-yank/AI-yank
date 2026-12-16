@@ -1,20 +1,20 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
-  <img width="100%" alt="Hi, I'm Kai Yan" src="./assets/banner-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-gaius-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-gaius-light.svg" />
+  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-gaius-light.svg" />
 </picture>
 
 ## 👨‍💻 About Me
 
-> 👋 Hi, I'm **Kai Yan**. I work on **pretraining**, **generative AI**, and **CGI**.
+> ciallo (∠·ω )⌒★ I am **Gaius**. I work on **pretraining**, **generative AI**, and **CGI**.
 
 <br />
 
 ## 📊 GitHub Stats
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-five-dark.svg" />
-  <img width="100%" alt="GitHub statistics and personal focus — Python 36.81%, Rust 26.13%, C++ 19.24%, CUDA 12.82%, JavaScript 5.00%" src="./assets/activity-five-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-focus-dark.svg" />
+  <img width="100%" alt="GitHub statistics and personal focus — Python 34.58%, Rust 24.55%, C++ 18.08%, CUDA 12.04%, JavaScript 10.75%" src="./assets/activity-focus-light.svg" />
 </picture>
 
 <br />
