@@ -25,8 +25,8 @@
 <text x="740.9693971558881" y="158.0131556174964" text-anchor="middle" fill="#57606a" font-size="11">C++</text>
 <text x="451" y="124" font-size="15">CUDA</text><text x="584" y="124" fill="#1a7f37" text-anchor="end" font-size="14" font-weight="bold">12.04%</text>
 <text x="661.0306028441119" y="158.01315561749644" text-anchor="middle" fill="#57606a" font-size="11">CUDA</text>
-<text x="451" y="147" font-size="15">JavaScript</text><text x="584" y="147" fill="#1a7f37" text-anchor="end" font-size="14" font-weight="bold">10.75%</text>
-<text x="636.3281568919296" y="71.98684438250359" text-anchor="middle" fill="#57606a" font-size="11">JavaScript</text>
+<text x="451" y="147" font-size="15">Others</text><text x="584" y="147" fill="#1a7f37" text-anchor="end" font-size="14" font-weight="bold">10.75%</text>
+<text x="636.3281568919296" y="71.98684438250359" text-anchor="middle" fill="#57606a" font-size="11">Others</text>
 <polygon points="701.00,47.00 736.11,87.59 716.98,121.00 690.36,113.65 685.63,94.00" fill="#1a7f37" fill-opacity=".22" stroke="#1a7f37" stroke-width="2" stroke-linejoin="round"><animate attributeName="fill-opacity" values=".16;.32;.16" dur="4s" repeatCount="indefinite"/></polygon>
 <circle cx="701.00" cy="47.00" r="3" fill="#1a7f37"/>
 <circle cx="736.11" cy="87.59" r="3" fill="#1a7f37"/>
