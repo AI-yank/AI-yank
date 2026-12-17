@@ -6,7 +6,7 @@
 
 > I work on **pretraining**, **generative AI**, and **CGI**. I love tackling hard problems and building new things.
 >
-> My work spans from **AI/Graphics research conferences** to industry labs including **Tencent**, **NVIDIA**, **Meta**, **Wētā FX**, **Adobe**, and **miHoYo**.
+> My work spans from **AI/Graphics research conferences** to industry labs including **NVIDIA**, **Meta**, **Wētā FX**, **Adobe**, and **miHoYo**.
 >
 > *ἐὰν μὴ ἔλπηται, ἀνέλπιστον οὐκ ἐξευρήσει.* — Heraclitus
 
