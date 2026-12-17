@@ -887,9 +887,16 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
             f'<rect x="{grid_x - 5}" y="{ry}" width="{grid_w + 10}" height="{cell + 2}" rx="3" fill="{band_fill}"/>'
         )
 
-    # Progressive LARGER plant scales + per-cell organic size variation!
-    # Every single flower & ground plant also sways gently in a rolling wind wave!
-    plant_scales = {1: 1.45, 2: 1.85, 3: 2.30, 4: 2.85}
+    # ALL 371 cells grow into blooming signature flowers!
+    # More commits on a day = FASTER growth cycle + LARGER lush bloom!
+    #   Level 0: slow cozy growth (24-32s), medium bloom (1.25x-1.55x)
+    #   Level 1: steady growth    (16-20s), medium-large (1.55x-1.85x)
+    #   Level 2: brisk growth     (11-14s), large bloom  (1.90x-2.20x)
+    #   Level 3: fast growth      (8-10s),  lush bloom   (2.25x-2.60x)
+    #   Level 4: turbo growth     (5.5-7s), GIANT prize  (2.65x-3.05x)
+    base_scales = {0: 1.38, 1: 1.65, 2: 2.00, 3: 2.38, 4: 2.82}
+    growth_durs = {0: 28.0, 1: 18.0, 2: 12.5, 3: 8.8, 4: 6.0}
+    crop_tier   = {0: 2,    1: 2,    2: 3,    3: 3,   4: 4}
 
     soil_svg, crops_svg = [], []
     # Painter-sort back-to-front (r = 0 .. 6) so taller front flowers overlap naturally!
@@ -902,74 +909,45 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
             root_x = cx + cell / 2.0
             root_y = cy + cell - 1.5
 
-            # Deterministic per-cell organic size variation (~0.88x .. 1.16x) & wind wave phase!
+            # Deterministic per-cell organic size variation & rolling wind wave phase
             hval = ((c * 73 + r * 31 + (c ^ r) * 19) * 2654435761) & 0xFFFFFFFF
-            size_jitter = 0.88 + (hval % 29) * 0.01  # 0.88 .. 1.16
-            wind_dur = 2.8 + (hval % 9) * 0.18       # 2.8s .. 4.24s organic breeze
-            wind_delay = -((c * 0.14 + r * 0.27) % wind_dur)  # rolling wind wave left->right!
+            size_jitter = 0.88 + (hval % 27) * 0.01  # 0.88 .. 1.14
+            dur_jitter = 0.88 + ((hval >> 8) % 25) * 0.01  # 0.88 .. 1.12
+            wind_dur = 2.8 + (hval % 9) * 0.18
+            wind_delay = -((c * 0.14 + r * 0.27) % wind_dur)
 
-            if lvl == 0:
-                # Lush varied meadow plant / tiny lane wildflower / paddy shoot, swaying in the wind!
+            # Soil mound / paddy ripple under every growing flower (richer for higher commits)
+            mound_rx = 4.6 + lvl * 0.72
+            mound_ry = 2.1 + lvl * 0.28
+            soil_svg.append(
+                f'<ellipse cx="{root_x:.1f}" cy="{root_y + 1.0:.1f}" rx="{mound_rx:.1f}" ry="{mound_ry:.1f}" '
+                f'fill="{paddy_mound if is_paddy else (soil_empty if lvl == 0 else soil_mound)}" '
+                f'opacity="{"0.75" if lvl == 0 else "1"}"/>'
+            )
+            if lvl > 0 and not is_paddy:
                 soil_svg.append(
-                    f'<ellipse cx="{root_x:.1f}" cy="{root_y + 1.0:.1f}" rx="4.4" ry="1.8" '
-                    f'fill="{paddy_mound if is_paddy else soil_empty}" opacity="0.65"/>'
+                    f'<ellipse cx="{root_x:.1f}" cy="{root_y + 0.4:.1f}" rx="{mound_rx - 1.5:.1f}" ry="{mound_ry - 0.8:.1f}" '
+                    f'fill="{soil_mound_hi}" opacity="0.65"/>'
                 )
-                if is_paddy:
-                    base_id = f"crop-paddy-{hval % 2}"
-                else:
-                    # 30% chance of a tiny lane-matched wildflower bud, 70% varied lush grass/clover
-                    if (hval % 10) < 3:
-                        lane_flw = {"claude": 2, "gpt": 3, "gemini": 4}.get(owner, 2)
-                        base_id = f"crop-base-{lane_flw}"
-                    else:
-                        base_id = f"crop-base-{hval % 2}"
-                sc0 = round(1.05 * size_jitter, 2)  # varied 0.92x .. 1.22x lush ground plants!
-                bpx = root_x - 6.5 * sc0
-                bpy = root_y - 10.8 * sc0
-                crops_svg.append(
-                    f'<g transform="translate({bpx:.1f},{bpy:.1f}) scale({sc0:.2f})">'
-                    f'<g class="breeze" style="animation-duration:{wind_dur:.2f}s;animation-delay:{wind_delay:.2f}s">'
-                    f'<use href="#{base_id}"/></g></g>'
-                )
-            else:
-                # Rich soil mound (or water ripple)
-                mound_rx = 5.4 + lvl * 0.75
-                mound_ry = 2.7 + lvl * 0.28
-                soil_svg.append(
-                    f'<ellipse cx="{root_x:.1f}" cy="{root_y + 1.0:.1f}" rx="{mound_rx:.1f}" ry="{mound_ry:.1f}" '
-                    f'fill="{paddy_mound if is_paddy else soil_mound}"/>'
-                )
-                if not is_paddy:
-                    soil_svg.append(
-                        f'<ellipse cx="{root_x:.1f}" cy="{root_y + 0.4:.1f}" rx="{mound_rx - 1.5:.1f}" ry="{mound_ry - 0.8:.1f}" '
-                        f'fill="{soil_mound_hi}" opacity="0.65"/>'
-                    )
 
-                # Sync harvest pop to the closest waifu pass near this flower!
-                best_d = 9999.0
-                best_dur = 21.0
-                best_t = ((c * 1.7 + r * 3.1) % 21.0)
-                cell_mx, cell_my = root_x, root_y
-                for cid in chars:
-                    wdur, tl = waifu_timelines[cid]
-                    for (ts, sx, sy) in tl:
-                        d = math.hypot(sx - cell_mx, sy - cell_my)
-                        if d < best_d:
-                            best_d = d
-                            best_dur = wdur
-                            best_t = ts
-                neg_delay = best_t - best_dur
+            # Growth duration: more commits -> dramatically faster growth!
+            gdur = round(growth_durs[lvl] * dur_jitter, 2)
+            # Staggered negative delay so the whole meadow is alive at every growth stage!
+            gdelay = -round(((hval >> 16) % 1000) / 1000.0 * gdur, 2)
 
-                # Large, organic-sized flower with BOTH rolling breeze sway AND harvest pop-regrow!
-                sc = round(plant_scales[lvl] * size_jitter, 2)
-                px = root_x - 6.5 * sc
-                py = root_y - 11.0 * sc
-                crops_svg.append(
-                    f'<g transform="translate({px:.1f},{py:.1f}) scale({sc:.2f})">'
-                    f'<g class="breeze-lg" style="animation-duration:{wind_dur:.2f}s;animation-delay:{wind_delay:.2f}s">'
-                    f'<g class="crop-grow" style="animation-duration:{best_dur:.1f}s;animation-delay:{neg_delay:.2f}s">'
-                    f'<use href="#crop-{owner}-{lvl}"/></g></g></g>'
-                )
+            # For lvl 0, vary between tier 2 (bud) and tier 3 (bloom) so the meadow looks rich & varied!
+            tier = crop_tier[lvl] if lvl > 0 else (3 if (hval % 5 == 0) else 2)
+            sc = round(base_scales[lvl] * size_jitter, 2)
+            px = root_x - 6.5 * sc
+            py = root_y - 11.0 * sc
+
+            breeze_cls = "breeze-lg" if lvl >= 2 else "breeze"
+            crops_svg.append(
+                f'<g transform="translate({px:.1f},{py:.1f}) scale({sc:.2f})">'
+                f'<g class="{breeze_cls}" style="animation-duration:{wind_dur:.2f}s;animation-delay:{wind_delay:.2f}s">'
+                f'<g class="flower-grow" style="animation-duration:{gdur:.2f}s;animation-delay:{gdelay:.2f}s">'
+                f'<use href="#crop-{owner}-{tier}"/></g></g></g>'
+            )
 
     # Ambient floating pixel sparkles / petals / fireflies drifting across the garden!
     sparkle_colors = ["#FFE066", "#E0D7FF", "#93E5FF", "#F096F5", "#86EFAC", "#FFFFFF"]
@@ -1070,15 +1048,20 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
       0%, 100% {{ transform: rotate(-5deg) scale(1, 1); }}
       50% {{ transform: rotate(5deg) scale(1.03, 1.05); }}
     }}
-    .crop-grow {{ transform-origin: 6.5px 11px; animation-name: harvestPop; animation-timing-function: ease-out; animation-iteration-count: infinite; }}
-    @keyframes harvestPop {{
-      0% {{ transform: scale(1); opacity: 1; }}
-      2% {{ transform: scale(1.25); opacity: 1; }}
-      5% {{ transform: scale(0.15); opacity: 0.1; }}
-      14% {{ transform: scale(0.28); opacity: 0.5; }}
-      26% {{ transform: scale(1.08); opacity: 1; }}
-      32% {{ transform: scale(1); opacity: 1; }}
-      100% {{ transform: scale(1); opacity: 1; }}
+    .flower-grow {{
+      transform-origin: 6.5px 11px;
+      animation-name: growBloom;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+    }}
+    @keyframes growBloom {{
+      0%   {{ transform: scale(0.24); opacity: 0.72; }}
+      30%  {{ transform: scale(0.56); opacity: 0.90; }}
+      65%  {{ transform: scale(0.98); opacity: 1; }}
+      84%  {{ transform: scale(1.06); opacity: 1; }}
+      90%  {{ transform: scale(1.24); opacity: 1; }}
+      95%  {{ transform: scale(0.18); opacity: 0.20; }}
+      100% {{ transform: scale(0.24); opacity: 0.72; }}
     }}
     .sparkle {{
       animation-name: floatSparkle;
@@ -1095,7 +1078,7 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
   </style>
   <rect x="0.5" y="0.5" width="{svg_w - 1}" height="{svg_h - 1}" rx="10" fill="{panel_bg}" stroke="{border}" stroke-width="1"/>
   <text x="{grid_x}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="600" fill="{text_bright}">&gt;_ commit_harvest.exe</text>
-  <text x="{grid_x + 150}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" fill="{text_muted}">// more commits = bigger crops!</text>
+  <text x="{grid_x + 150}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" fill="{text_muted}">// more commits = faster &amp; bigger!</text>
   {"".join(legend_items)}
   <line x1="{grid_x}" y1="38" x2="{grid_x + grid_w}" y2="38" stroke="{border}" stroke-width="1" opacity="0.6"/>
   <g>{"".join(garden_bed_svg)}</g>
