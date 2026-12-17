@@ -1,13 +1,12 @@
 <a href="https://ai-yank.github.io/ciallo-world/">
-  <img width="846" alt="ciallo(∠·ω )⌒★ — Click to Play 3D Pixel Open World" src="./assets/banner-world-3d.gif" />
+<img width="846" alt="ciallo(∠·ω )⌒★ — Click to Play 3D Pixel Open World" src="./assets/banner-world-3d.gif" />
 </a>
 
 ## 👾 About Me
 
-> I work on **pretraining**, **generative AI**, and **CGI**. I love tackling hard problems and building new things.
+> I work on **pretraining**, **generative AI**, and **CGI**. I love tackling hard problems and building new things—from **AI/Graphics research conferences** to industry labs including **Tencent**, **NVIDIA**, **Meta**, **Wētā FX**, **Adobe**, and **miHoYo**.
 >
-> *ἐὰν μὴ ἔλπηται, ἀνέλπιστον οὐκ ἐξευρήσει.*
-> — Heraclitus
+> *ἐὰν μὴ ἔλπηται, ἀνέλπιστον οὐκ ἐξευρήσει.* — Heraclitus
 
 ## ⚡ GitHub Stats
 
