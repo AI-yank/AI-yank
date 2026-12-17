@@ -19,7 +19,9 @@ Usage:
 
 import argparse
 import json
+import math
 import os
+import random
 import urllib.request
 import urllib.error
 
@@ -663,19 +665,133 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
         for lvl in range(1, 5):
             defs_svg.append(f'<g id="crop-{cid}-{lvl}">{grid_to_svg_rects(get_crop_grid(cid, lvl), cmap)}</g>')
 
-    lane_cfg = {
-        "claude":   {"dur": 20.0, "phase": -2.0,  "y": grid_y - 16, "crop_label": "Sunflowers"},
-        "gpt":      {"dur": 23.0, "phase": -13.0, "y": grid_y + 12, "crop_label": "Moon-Lotus"},
-        "gemini":   {"dur": 19.0, "phase": -6.0,  "y": grid_y + 40, "crop_label": "Starfruit"},
-        "deepseek": {"dur": 21.5, "phase": -16.0, "y": grid_y + 62, "crop_label": "White Rice"},
+    # -----------------------------------------------------------------------
+    # 2D Organic Random-Wandering Paths (up, down, diagonal, left, right + pauses!)
+    # Each waifu gets a different prime-ish loop duration so they never sync up.
+    # -----------------------------------------------------------------------
+    x_min = grid_x - 8
+    x_max = grid_x + grid_w - 30
+    # Sprite feet sit at ~y + 34px; map grid row r (0..6) to sprite top Y
+    def row_to_y(r):
+        return grid_y + r * step - 20
+
+    waifu_meta = {
+        "claude":   {"dur": 25.0, "seed": 101, "rows": (0, 3), "crop_label": "Sunflowers"},
+        "gpt":      {"dur": 29.0, "seed": 202, "rows": (1, 4), "crop_label": "Moon-Lotus"},
+        "gemini":   {"dur": 27.0, "seed": 303, "rows": (2, 5), "crop_label": "Starfruit"},
+        "deepseek": {"dur": 31.0, "seed": 404, "rows": (3, 6), "crop_label": "White Rice"},
     }
 
+    # Collect active commit cells so waifus preferentially stroll toward real crops!
+    active_by_row = {r: [] for r in range(rows)}
+    for r in range(rows):
+        for c in range(cols):
+            if contrib_grid[r][c] > 0:
+                active_by_row[r].append((c, contrib_grid[r][c]))
+
+    def build_wander_path(cid):
+        meta = waifu_meta[cid]
+        rng = random.Random(meta["seed"])
+        r_lo, r_hi = meta["rows"]
+        dur = meta["dur"]
+
+        # Pick 12 varied 2D waypoints: mix of real active crop cells + open garden strolls
+        # across left/mid/right and multiple rows (with vertical & diagonal hops!)
+        n_pts = 12
+        pts = []
+        # Candidate active cells in this waifu's preferred rows (plus occasional full-farm visit)
+        pref_cells = []
+        for rr in range(r_lo, r_hi + 1):
+            for (cc, lvl) in active_by_row[rr]:
+                pref_cells.append((cc, rr, lvl))
+        all_cells = [(cc, rr, lvl) for rr in range(rows) for (cc, lvl) in active_by_row[rr]]
+
+        for i in range(n_pts):
+            # 55% chance to visit an active commit crop, 45% free 2D garden wander
+            pool = pref_cells if (pref_cells and rng.random() < 0.78) else all_cells
+            if pool and rng.random() < 0.60:
+                cc, rr, _ = rng.choice(pool)
+                px = max(x_min, min(x_max, grid_x + cc * step - 14))
+                py = row_to_y(rr) + rng.randint(-3, 3)
+                pause = True
+            else:
+                # Spread across the whole width so they explore the full 53-week farm
+                band = (i % 4) / 4.0
+                px = int(x_min + (band + rng.uniform(0.0, 0.25)) * (x_max - x_min))
+                px = max(x_min, min(x_max, px))
+                rr = rng.randint(0, 6) if rng.random() < 0.25 else rng.randint(r_lo, r_hi)
+                py = row_to_y(rr) + rng.randint(-3, 3)
+                pause = (rng.random() < 0.35)
+            # Avoid duplicate consecutive points
+            if pts and abs(px - pts[-1][0]) < 18 and abs(py - pts[-1][1]) < 10:
+                px = max(x_min, min(x_max, px + rng.choice([-65, 65])))
+                py = row_to_y(rng.randint(r_lo, r_hi))
+            pts.append((px, py, pause))
+
+        # Compute smooth timeline (distance-proportional travel + brief harvest pauses)
+        segs = []
+        total_units = 0.0
+        pause_units = 26.0  # ~0.7-0.9s cute pause to harvest
+        for i in range(n_pts):
+            x1, y1, pause = pts[i]
+            x2, y2, _ = pts[(i + 1) % n_pts]
+            if pause:
+                segs.append(("pause", x1, y1, x1, y1, pause_units))
+                total_units += pause_units
+            dist = max(24.0, math.hypot(x2 - x1, (y2 - y1) * 1.8))
+            segs.append(("move", x1, y1, x2, y2, dist))
+            total_units += dist
+
+        # Build CSS @keyframes for 2D position & horizontal facing flip
+        move_kf = []
+        flip_kf = []
+        # Track timed positions [(t_sec, cx_center, cy_feet)] for crop harvest sync
+        timeline = []
+        cur = 0.0
+        last_dir = 1
+        for kind, x1, y1, x2, y2, u in segs:
+            pct = (cur / total_units) * 100.0
+            move_kf.append(f"{pct:.2f}% {{ transform: translate({x1}px, {y1}px); }}")
+            if kind == "move":
+                dx = x2 - x1
+                if abs(dx) > 1:
+                    last_dir = 1 if dx > 0 else -1
+            flip_kf.append(f"{pct:.2f}% {{ transform: scaleX({last_dir}); }}")
+            # Sample intermediate points along move for accurate crop harvest timing
+            t0 = (cur / total_units) * dur
+            t1 = ((cur + u) / total_units) * dur
+            samples = 4 if kind == "move" else 1
+            for s in range(samples):
+                frac = s / samples
+                sx = x1 + (x2 - x1) * frac + 19.0
+                sy = y1 + (y2 - y1) * frac + 32.0
+                timeline.append((t0 + (t1 - t0) * frac, sx, sy))
+            cur += u
+
+        # Close loop cleanly at 100%
+        x0, y0, _ = pts[0]
+        move_kf.append(f"100% {{ transform: translate({x0}px, {y0}px); }}")
+        flip_kf.append(f"100% {{ transform: scaleX({last_dir}); }}")
+        return dur, "\n      ".join(move_kf), "\n      ".join(flip_kf), timeline
+
+    waifu_css = []
+    waifu_timelines = {}
+    for cid in chars:
+        dur, mkf, fkf, tl = build_wander_path(cid)
+        waifu_timelines[cid] = (dur, tl)
+        waifu_css.append(f"""
+    .wander-{cid} {{ animation: wander-{cid} {dur:.1f}s linear infinite; }}
+    @keyframes wander-{cid} {{
+      {mkf}
+    }}
+    .flip-{cid} {{ transform-origin: 19.2px 0px; animation: flip-{cid} {dur:.1f}s steps(1) infinite; }}
+    @keyframes flip-{cid} {{
+      {fkf}
+    }}""")
+
     soil_svg, crops_svg = [], []
-    denom = max(1, cols - 1)
     for r in range(rows):
         owner = row_owner[r]
-        dur = lane_cfg[owner]["dur"]
-        phase = lane_cfg[owner]["phase"]
         is_paddy = (owner == "deepseek")
         for c in range(cols):
             lvl = contrib_grid[r][c]
@@ -687,41 +803,47 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
                 f'fill="{fill}" stroke="{stroke}" stroke-width="{"0.5" if lvl == 0 else "0.6"}"/>'
             )
             if lvl > 0:
-                hit_t = (phase + (c / denom) * 0.48 * dur) % dur
-                neg_delay = hit_t - dur
+                # Find the closest waifu pass near this crop cell to sync its harvest pop!
+                best_d = 9999.0
+                best_dur = 25.0
+                best_t = ((c * 1.7 + r * 3.1) % 25.0)
+                cell_mx, cell_my = cx + 5.5, cy + 5.5
+                for cid in chars:
+                    wdur, tl = waifu_timelines[cid]
+                    for (ts, sx, sy) in tl:
+                        d = math.hypot(sx - cell_mx, sy - cell_my)
+                        if d < best_d:
+                            best_d = d
+                            best_dur = wdur
+                            best_t = ts
+                neg_delay = best_t - best_dur
                 crops_svg.append(
                     f'<g transform="translate({cx - 1},{cy - 1})">'
-                    f'<g class="crop-grow" style="animation-duration:{dur:.1f}s;animation-delay:{neg_delay:.2f}s">'
+                    f'<g class="crop-grow" style="animation-duration:{best_dur:.1f}s;animation-delay:{neg_delay:.2f}s">'
                     f'<use href="#crop-{owner}-{lvl}"/></g></g>'
                 )
 
     sprite_scale = 1.28
     half_w = (W * sprite_scale) / 2.0
-    x_left = grid_x - 10
-    x_right = grid_x + grid_w - 30
 
     waifus_svg = []
     for cid in chars:
-        cfg = lane_cfg[cid]
-        dur, phase, wy = cfg["dur"], cfg["phase"], cfg["y"]
         pill_color = "#6D5CAE" if (cid == "gpt" and not is_dark) else PALETTES[cid]["accent"]
         label = PALETTES[cid]["name"]
         waifus_svg.append(f'''
-    <g transform="translate(0, {wy})">
-      <g class="lane-patrol" style="animation-duration:{dur:.1f}s;animation-delay:{phase:.1f}s">
-        <g class="lane-flip" style="animation-duration:{dur:.1f}s;animation-delay:{phase:.1f}s">
-          <g transform="scale({sprite_scale})">
-            <ellipse cx="15" cy="26.5" rx="7.5" ry="1.8" fill="#000000" opacity="{0.38 if is_dark else 0.16}"/>
-            <use href="#{cid}-f0" class="wf wf0"/>
-            <use href="#{cid}-f1" class="wf wf1"/>
-            <use href="#{cid}-f2" class="wf wf2"/>
-            <use href="#{cid}-f3" class="wf wf3"/>
-          </g>
+    <g class="wander-{cid}">
+      <g class="flip-{cid}">
+        <g transform="scale({sprite_scale})">
+          <ellipse cx="15" cy="26.5" rx="7.5" ry="1.8" fill="#000000" opacity="{0.38 if is_dark else 0.16}"/>
+          <use href="#{cid}-f0" class="wf wf0"/>
+          <use href="#{cid}-f1" class="wf wf1"/>
+          <use href="#{cid}-f2" class="wf wf2"/>
+          <use href="#{cid}-f3" class="wf wf3"/>
         </g>
-        <g transform="translate({half_w:.1f}, -3)">
-          <rect x="-19" y="-8.5" width="38" height="10" rx="3" fill="{'#161b22' if is_dark else '#f6f8fa'}" stroke="{pill_color}" stroke-width="0.85" opacity="0.92"/>
-          <text x="0" y="-1.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="6.4" font-weight="700" fill="{pill_color}">{label}</text>
-        </g>
+      </g>
+      <g transform="translate({half_w:.1f}, -3)">
+        <rect x="-19" y="-8.5" width="38" height="10" rx="3" fill="{'#161b22' if is_dark else '#f6f8fa'}" stroke="{pill_color}" stroke-width="0.85" opacity="0.92"/>
+        <text x="0" y="-1.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="6.4" font-weight="700" fill="{pill_color}">{label}</text>
       </g>
     </g>''')
 
@@ -732,7 +854,7 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
         accent = "#6D5CAE" if (cid == "gpt" and not is_dark) else PALETTES[cid]["accent"]
         legend_items.append(
             f'<circle cx="{lx}" cy="24" r="3" fill="{accent}"/>'
-            f'<text x="{lx + 6}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="8.8" fill="{text_muted}">{lane_cfg[cid]["crop_label"]}</text>'
+            f'<text x="{lx + 6}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="8.8" fill="{text_muted}">{waifu_meta[cid]["crop_label"]}</text>'
         )
 
     foot_y = grid_y + rows * step + 22
@@ -757,16 +879,7 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
     .wf2 {{ animation-delay: -0.26s; }}
     .wf3 {{ animation-delay: -0.13s; }}
     @keyframes walkFrame {{ 0%, 24.99% {{ opacity: 1; }} 25%, 100% {{ opacity: 0; }} }}
-    .lane-patrol {{ animation-name: patrolX; animation-timing-function: linear; animation-iteration-count: infinite; }}
-    @keyframes patrolX {{
-      0% {{ transform: translateX({x_left}px); }}
-      48% {{ transform: translateX({x_right}px); }}
-      50% {{ transform: translateX({x_right}px); }}
-      98% {{ transform: translateX({x_left}px); }}
-      100% {{ transform: translateX({x_left}px); }}
-    }}
-    .lane-flip {{ transform-origin: {half_w:.1f}px 0px; animation-name: flipX; animation-timing-function: steps(1); animation-iteration-count: infinite; }}
-    @keyframes flipX {{ 0%, 49.99% {{ transform: scaleX(1); }} 50%, 99.99% {{ transform: scaleX(-1); }} 100% {{ transform: scaleX(1); }} }}
+    {"".join(waifu_css)}
     .crop-grow {{ transform-origin: 6.5px 11px; animation-name: harvestPop; animation-timing-function: ease-out; animation-iteration-count: infinite; }}
     @keyframes harvestPop {{
       0% {{ transform: scale(1); opacity: 1; }}
