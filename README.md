@@ -1,24 +1,24 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-render-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-render-light.svg" />
-  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-render-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-hourglass-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-hourglass-light.svg" />
+  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-hourglass-light.svg" />
 </picture>
 
-## 👨‍💻 About Me
+## 👾 About Me
 
 > I work on **pretraining**, **generative AI**, and **CGI**. I love tackling hard problems and building new things.
 >
 > *ἐὰν μὴ ἔλπηται, ἀνέλπιστον οὐκ ἐξευρήσει.*  
 > — Heraclitus
 
-## 📊 GitHub Stats
+## ⚡ GitHub Stats
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-total-dark.svg" />
   <img width="100%" alt="GitHub statistics including psdr-cuda stars and personal focus — Python 34.58%, Rust 24.55%, C++ 18.08%, CUDA 12.04%, JavaScript 10.75%" src="./assets/activity-total-light.svg" />
 </picture>
 
-## 🌟 Open Source Contributions
+## 🧩 Open Source Contributions
 
 <!-- PROJECTS_START -->
 | Organization / Project | Stars | Description |
