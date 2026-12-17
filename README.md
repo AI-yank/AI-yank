@@ -1,8 +1,10 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-hourglass-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-hourglass-light.svg" />
-  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-hourglass-light.svg" />
-</picture>
+<a href="https://ai-yank.github.io/ciallo-world/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-world-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/banner-world-light.svg" />
+    <img alt="ciallo(∠·ω )⌒★ — Click to Play Pixel 3D Open World" src="./assets/banner-world-light.svg" />
+  </picture>
+</a>
 
 ## 👾 About Me
 
