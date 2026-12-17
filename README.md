@@ -8,7 +8,7 @@
 
 > I work on **pretraining**, **generative AI**, and **CGI**. I love tackling hard problems and building new things.
 >
-> *ἐὰν μὴ ἔλπηται, ἀνέλπιστον οὐκ ἐξευρήσει.*  
+> *ἐὰν μὴ ἔλπηται, ἀνέλπιστον οὐκ ἐξευρήσει.*
 > — Heraclitus
 
 ## ⚡ GitHub Stats
@@ -30,9 +30,9 @@
 ## 🐍 Contribution Activity
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/snake-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./assets/snake-light.svg" />
-  <img width="100%" alt="Animated GitHub contribution activity" src="./assets/snake-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/waifu-harvest-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/waifu-harvest-light.svg" />
+  <img alt="Contribution Harvest Game" src="./assets/waifu-harvest-light.svg" />
 </picture>
 
 <p align="center"><sub><a href="https://yank.ai">yank.ai</a></sub></p>
