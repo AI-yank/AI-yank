@@ -657,51 +657,84 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
         soil_mound_hi = "#dfd0b8"
         paddy_mound = "#b8d9f2"
 
-    svg_w, svg_h = 846, 252
+    svg_w, svg_h = 846, 264
     rows = 7
     cols = len(contrib_grid[0])
     cell, gap = 11, 3
     step = cell + gap  # 14px
     grid_w = cols * step - gap  # 739px
     grid_x = (svg_w - grid_w) // 2  # 53px
-    grid_y = 84  # generous headroom for giant overflowing plants + wandering waifus!
+    grid_y = 92  # generous headroom for giant swaying 3x flowers + hopping waifus!
     grid_h = rows * step - gap  # 95px
 
     row_owner = ["claude", "claude", "gpt", "gpt", "gemini", "gemini", "deepseek"]
     chars = ["claude", "gpt", "gemini", "deepseek"]
 
-    # Tiny Level-0 ground plants (3 natural variants + paddy shoot) so EVERY block is lush!
+    # Lush Level-0 meadow plants (varied grass tufts, tiny lane-tinted wildflowers, & paddy shoots!)
     if is_dark:
-        lvl0_pal = {"g": "#234a2c", "G": "#2e6b3a", "l": "#478f52", "b": "#234e6b", "B": "#38789e"}
+        lvl0_pal = {
+            "g": "#24542e", "G": "#347d42", "l": "#56ad62",
+            "b": "#265a7d", "B": "#4899c9",
+            "O": "#e8743b", "V": "#c4b5fd", "C": "#60a5fa", "W": "#e2f1ff",
+        }
     else:
-        lvl0_pal = {"g": "#6da36d", "G": "#4f8f52", "l": "#88c284", "b": "#69a8d1", "B": "#94c6e8"}
+        lvl0_pal = {
+            "g": "#5e9c61", "G": "#468a4c", "l": "#7ec47a",
+            "b": "#589dc9", "B": "#87c4eb",
+            "O": "#e8743b", "V": "#8b72d6", "C": "#4f86f7", "W": "#7aa8d6",
+        }
 
     lvl0_variants = [
+        # Variant 0: Lush grass sprout
         parse_art([
             ".............", ".............", ".............", ".............",
-            ".............", ".............", ".............", ".............",
-            ".....l..G....", "......g.g....", ".....gggg....", ".............",
+            ".............", ".............", ".............", "....l...G....",
+            ".....G.G.....", ".....gGg.....", "....ggggg....", ".............",
             ".............",
         ]),
+        # Variant 1: Cute clover / leafy tuft
         parse_art([
             ".............", ".............", ".............", ".............",
-            ".............", ".............", ".............", ".............",
-            "....G.l.G....", ".....GgG.....", "......g......", ".............",
+            ".............", ".............", ".............", "....G.l.G....",
+            "...lGGGGGl...", ".....gGg.....", ".....ggg.....", ".............",
             ".............",
         ]),
+        # Variant 2: Tiny orange-bud wildflower (Claude lane accent)
         parse_art([
             ".............", ".............", ".............", ".............",
+            ".............", ".............", "......O......", ".....OOO.....",
+            "....l.G.G....", ".....gGg.....", ".....ggg.....", ".............",
+            ".............",
+        ]),
+        # Variant 3: Tiny lavender-bud wildflower (GPT lane accent)
+        parse_art([
             ".............", ".............", ".............", ".............",
-            "......l......", ".....G.G.....", ".....ggg.....", ".............",
+            ".............", ".............", "......V......", ".....VVV.....",
+            "....l.G.G....", ".....gGg.....", ".....ggg.....", ".............",
+            ".............",
+        ]),
+        # Variant 4: Tiny star-bud wildflower (Gemini lane accent)
+        parse_art([
+            ".............", ".............", ".............", ".............",
+            ".............", ".............", "......C......", ".....CCC.....",
+            "....l.G.G....", ".....gGg.....", ".....ggg.....", ".............",
             ".............",
         ]),
     ]
-    lvl0_paddy = parse_art([
-        ".............", ".............", ".............", ".............",
-        ".............", ".............", ".............", ".............",
-        ".....G.l.....", "......g......", "....bBggB....", ".............",
-        ".............",
-    ])
+    lvl0_paddy = [
+        parse_art([
+            ".............", ".............", ".............", ".............",
+            ".............", ".............", ".....G.l.....", ".....g.G.....",
+            "....lGgG.....", "...bBgggBb...", ".............", ".............",
+            ".............",
+        ]),
+        parse_art([
+            ".............", ".............", ".............", ".............",
+            ".............", ".............", "......W......", "....G.G.l....",
+            ".....gGg.....", "...bBgggBb...", ".............", ".............",
+            ".............",
+        ]),
+    ]
 
     defs_svg = []
     for cid in chars:
@@ -713,8 +746,10 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
         for lvl in range(1, 5):
             defs_svg.append(f'<g id="crop-{cid}-{lvl}">{grid_to_svg_rects(get_crop_grid(cid, lvl), cmap)}</g>')
     for vi, vgrid in enumerate(lvl0_variants):
+        # Parse 2-char token 'f1'..'f4' cleanly via single-char remap
         defs_svg.append(f'<g id="crop-base-{vi}">{grid_to_svg_rects(vgrid, lvl0_pal)}</g>')
-    defs_svg.append(f'<g id="crop-base-paddy">{grid_to_svg_rects(lvl0_paddy, lvl0_pal)}</g>')
+    for pi, pgrid in enumerate(lvl0_paddy):
+        defs_svg.append(f'<g id="crop-paddy-{pi}">{grid_to_svg_rects(pgrid, lvl0_pal)}</g>')
 
     # -----------------------------------------------------------------------
     # 2D Organic Random-Wandering Paths (up, down, diagonal, left, right + pauses!)
@@ -726,10 +761,10 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
         return grid_y + r * step - 20
 
     waifu_meta = {
-        "claude":   {"dur": 25.0, "seed": 101, "rows": (0, 3), "crop_label": "Sunflowers"},
-        "gpt":      {"dur": 29.0, "seed": 202, "rows": (1, 4), "crop_label": "Moon-Lotus"},
-        "gemini":   {"dur": 27.0, "seed": 303, "rows": (2, 5), "crop_label": "Starfruit"},
-        "deepseek": {"dur": 31.0, "seed": 404, "rows": (3, 6), "crop_label": "White Rice"},
+        "claude":   {"dur": 19.0, "seed": 101, "rows": (0, 3), "crop_label": "Sunflowers"},
+        "gpt":      {"dur": 23.0, "seed": 202, "rows": (1, 4), "crop_label": "Moon-Lotus"},
+        "gemini":   {"dur": 21.0, "seed": 303, "rows": (2, 5), "crop_label": "Starfruit"},
+        "deepseek": {"dur": 25.0, "seed": 404, "rows": (3, 6), "crop_label": "White Rice"},
     }
 
     # Collect active commit cells so waifus preferentially stroll toward real crops!
@@ -745,9 +780,8 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
         r_lo, r_hi = meta["rows"]
         dur = meta["dur"]
 
-        # Pick 12 varied 2D waypoints: mix of real active crop cells + open garden strolls
-        # across left/mid/right and multiple rows (with vertical & diagonal hops!)
-        n_pts = 12
+        # Pick 16 varied 2D waypoints for extra lively, dynamic farm roaming!
+        n_pts = 16
         pts = []
         # Candidate active cells in this waifu's preferred rows (plus occasional full-farm visit)
         pref_cells = []
@@ -853,12 +887,12 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
             f'<rect x="{grid_x - 5}" y="{ry}" width="{grid_w + 10}" height="{cell + 2}" rx="3" fill="{band_fill}"/>'
         )
 
-    # Progressive plant scales: plants grow MUCH larger & overflow freely above their soil mound!
-    # Anchored at root center (6.5, 11.5) of the 13x13 crop sprite!
-    plant_scales = {1: 1.25, 2: 1.55, 3: 1.90, 4: 2.35}
+    # Progressive LARGER plant scales + per-cell organic size variation!
+    # Every single flower & ground plant also sways gently in a rolling wind wave!
+    plant_scales = {1: 1.45, 2: 1.85, 3: 2.30, 4: 2.85}
 
     soil_svg, crops_svg = [], []
-    # Painter-sort back-to-front (r = 0 .. 6) so taller front plants overlap naturally!
+    # Painter-sort back-to-front (r = 0 .. 6) so taller front flowers overlap naturally!
     for r in range(rows):
         owner = row_owner[r]
         is_paddy = (owner == "deepseek")
@@ -867,22 +901,40 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
             cx, cy = grid_x + c * step, grid_y + r * step
             root_x = cx + cell / 2.0
             root_y = cy + cell - 1.5
+
+            # Deterministic per-cell organic size variation (~0.88x .. 1.16x) & wind wave phase!
+            hval = ((c * 73 + r * 31 + (c ^ r) * 19) * 2654435761) & 0xFFFFFFFF
+            size_jitter = 0.88 + (hval % 29) * 0.01  # 0.88 .. 1.16
+            wind_dur = 2.8 + (hval % 9) * 0.18       # 2.8s .. 4.24s organic breeze
+            wind_delay = -((c * 0.14 + r * 0.27) % wind_dur)  # rolling wind wave left->right!
+
             if lvl == 0:
-                # Subtle soil patch + cute small baby plant/tuft so every single block is alive!
+                # Lush varied meadow plant / tiny lane wildflower / paddy shoot, swaying in the wind!
                 soil_svg.append(
-                    f'<ellipse cx="{root_x:.1f}" cy="{root_y + 1.0:.1f}" rx="4.2" ry="1.8" '
+                    f'<ellipse cx="{root_x:.1f}" cy="{root_y + 1.0:.1f}" rx="4.4" ry="1.8" '
                     f'fill="{paddy_mound if is_paddy else soil_empty}" opacity="0.65"/>'
                 )
-                base_id = "crop-base-paddy" if is_paddy else f"crop-base-{(c * 7 + r * 3) % 3}"
-                bpx = root_x - 6.5
-                bpy = root_y - 10.5
+                if is_paddy:
+                    base_id = f"crop-paddy-{hval % 2}"
+                else:
+                    # 30% chance of a tiny lane-matched wildflower bud, 70% varied lush grass/clover
+                    if (hval % 10) < 3:
+                        lane_flw = {"claude": 2, "gpt": 3, "gemini": 4}.get(owner, 2)
+                        base_id = f"crop-base-{lane_flw}"
+                    else:
+                        base_id = f"crop-base-{hval % 2}"
+                sc0 = round(1.05 * size_jitter, 2)  # varied 0.92x .. 1.22x lush ground plants!
+                bpx = root_x - 6.5 * sc0
+                bpy = root_y - 10.8 * sc0
                 crops_svg.append(
-                    f'<g transform="translate({bpx:.1f},{bpy:.1f})"><use href="#{base_id}"/></g>'
+                    f'<g transform="translate({bpx:.1f},{bpy:.1f}) scale({sc0:.2f})">'
+                    f'<g class="breeze" style="animation-duration:{wind_dur:.2f}s;animation-delay:{wind_delay:.2f}s">'
+                    f'<use href="#{base_id}"/></g></g>'
                 )
             else:
-                # Soft earthy soil mound (or shimmering water ripple in DeepSeek's rice paddy)
-                mound_rx = 5.2 + lvl * 0.65
-                mound_ry = 2.6 + lvl * 0.25
+                # Rich soil mound (or water ripple)
+                mound_rx = 5.4 + lvl * 0.75
+                mound_ry = 2.7 + lvl * 0.28
                 soil_svg.append(
                     f'<ellipse cx="{root_x:.1f}" cy="{root_y + 1.0:.1f}" rx="{mound_rx:.1f}" ry="{mound_ry:.1f}" '
                     f'fill="{paddy_mound if is_paddy else soil_mound}"/>'
@@ -890,13 +942,13 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
                 if not is_paddy:
                     soil_svg.append(
                         f'<ellipse cx="{root_x:.1f}" cy="{root_y + 0.4:.1f}" rx="{mound_rx - 1.5:.1f}" ry="{mound_ry - 0.8:.1f}" '
-                        f'fill="{soil_mound_hi}" opacity="0.6"/>'
+                        f'fill="{soil_mound_hi}" opacity="0.65"/>'
                     )
 
-                # Sync harvest pop to the closest waifu pass near this plant!
+                # Sync harvest pop to the closest waifu pass near this flower!
                 best_d = 9999.0
-                best_dur = 25.0
-                best_t = ((c * 1.7 + r * 3.1) % 25.0)
+                best_dur = 21.0
+                best_t = ((c * 1.7 + r * 3.1) % 21.0)
                 cell_mx, cell_my = root_x, root_y
                 for cid in chars:
                     wdur, tl = waifu_timelines[cid]
@@ -908,15 +960,32 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
                             best_t = ts
                 neg_delay = best_t - best_dur
 
-                # Place plant scaled by commit level, anchored at its roots so it grows UP & OUT!
-                sc = plant_scales[lvl]
+                # Large, organic-sized flower with BOTH rolling breeze sway AND harvest pop-regrow!
+                sc = round(plant_scales[lvl] * size_jitter, 2)
                 px = root_x - 6.5 * sc
                 py = root_y - 11.0 * sc
                 crops_svg.append(
                     f'<g transform="translate({px:.1f},{py:.1f}) scale({sc:.2f})">'
+                    f'<g class="breeze-lg" style="animation-duration:{wind_dur:.2f}s;animation-delay:{wind_delay:.2f}s">'
                     f'<g class="crop-grow" style="animation-duration:{best_dur:.1f}s;animation-delay:{neg_delay:.2f}s">'
-                    f'<use href="#crop-{owner}-{lvl}"/></g></g>'
+                    f'<use href="#crop-{owner}-{lvl}"/></g></g></g>'
                 )
+
+    # Ambient floating pixel sparkles / petals / fireflies drifting across the garden!
+    sparkle_colors = ["#FFE066", "#E0D7FF", "#93E5FF", "#F096F5", "#86EFAC", "#FFFFFF"]
+    sparkles_svg = []
+    srng = random.Random(777)
+    for i in range(18):
+        sx = srng.randint(grid_x + 4, grid_x + grid_w - 4)
+        sy = srng.randint(grid_y - 6, grid_y + grid_h - 4)
+        sdur = srng.uniform(3.2, 6.0)
+        sdel = -srng.uniform(0.0, sdur)
+        scol = sparkle_colors[i % len(sparkle_colors)]
+        sz = 2 if (i % 3 != 0) else 3
+        sparkles_svg.append(
+            f'<rect x="{sx}" y="{sy}" width="{sz}" height="{sz}" fill="{scol}" '
+            f'class="sparkle" style="animation-duration:{sdur:.2f}s;animation-delay:{sdel:.2f}s"/>'
+        )
 
     sprite_scale = 1.28
     half_w = (W * sprite_scale) / 2.0
@@ -974,22 +1043,54 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {svg_w} {svg_h}" width="{svg_w}" height="{svg_h}" shape-rendering="crispEdges">
   <defs>{"".join(defs_svg)}</defs>
   <style>
-    .wf {{ opacity: 0; animation: walkFrame 0.52s steps(1) infinite; }}
+    .wf {{ opacity: 0; animation: walkFrame 0.42s steps(1) infinite; }}
     .wf0 {{ animation-delay: 0s; }}
-    .wf1 {{ animation-delay: -0.39s; }}
-    .wf2 {{ animation-delay: -0.26s; }}
-    .wf3 {{ animation-delay: -0.13s; }}
+    .wf1 {{ animation-delay: -0.315s; }}
+    .wf2 {{ animation-delay: -0.21s; }}
+    .wf3 {{ animation-delay: -0.105s; }}
     @keyframes walkFrame {{ 0%, 24.99% {{ opacity: 1; }} 25%, 100% {{ opacity: 0; }} }}
     {"".join(waifu_css)}
+    .breeze {{
+      transform-origin: 6.5px 11px;
+      animation-name: windSway;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+    }}
+    .breeze-lg {{
+      transform-origin: 6.5px 11px;
+      animation-name: windSwayLg;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+    }}
+    @keyframes windSway {{
+      0%, 100% {{ transform: rotate(-4deg) scaleY(1); }}
+      50% {{ transform: rotate(5deg) scaleY(1.05); }}
+    }}
+    @keyframes windSwayLg {{
+      0%, 100% {{ transform: rotate(-5deg) scale(1, 1); }}
+      50% {{ transform: rotate(5deg) scale(1.03, 1.05); }}
+    }}
     .crop-grow {{ transform-origin: 6.5px 11px; animation-name: harvestPop; animation-timing-function: ease-out; animation-iteration-count: infinite; }}
     @keyframes harvestPop {{
       0% {{ transform: scale(1); opacity: 1; }}
-      2% {{ transform: scale(1.22); opacity: 1; }}
+      2% {{ transform: scale(1.25); opacity: 1; }}
       5% {{ transform: scale(0.15); opacity: 0.1; }}
-      14% {{ transform: scale(0.25); opacity: 0.45; }}
-      26% {{ transform: scale(1.06); opacity: 1; }}
+      14% {{ transform: scale(0.28); opacity: 0.5; }}
+      26% {{ transform: scale(1.08); opacity: 1; }}
       32% {{ transform: scale(1); opacity: 1; }}
       100% {{ transform: scale(1); opacity: 1; }}
+    }}
+    .sparkle {{
+      animation-name: floatSparkle;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+    }}
+    @keyframes floatSparkle {{
+      0% {{ transform: translate(0px, 6px); opacity: 0; }}
+      25% {{ opacity: 0.9; }}
+      50% {{ transform: translate(4px, -6px); opacity: 0.35; }}
+      75% {{ opacity: 0.95; }}
+      100% {{ transform: translate(-2px, -18px); opacity: 0; }}
     }}
   </style>
   <rect x="0.5" y="0.5" width="{svg_w - 1}" height="{svg_h - 1}" rx="10" fill="{panel_bg}" stroke="{border}" stroke-width="1"/>
@@ -1001,6 +1102,7 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
   <g>{"".join(soil_svg)}</g>
   <g>{"".join(crops_svg)}</g>
   <g>{"".join(waifus_svg)}</g>
+  <g>{"".join(sparkles_svg)}</g>
   <text x="{grid_x}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" fill="{text_muted}">{footer_left}</text>
   <text x="{scale_x}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.2" fill="{text_muted}">Sprout</text>
   {growth_key}
