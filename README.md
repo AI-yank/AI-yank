@@ -4,7 +4,7 @@
 
 ## 👾 About Me
 
-> **Salvete!** I work on **pretraining**, **generative AI**, and **CGI**. I love tackling hard problems and building new things.
+> **Salvete, amici!** I work on **pretraining**, **generative AI**, and **CGI**. I love tackling hard problems and building new things.
 >
 > My work spans from **AI/Graphics research conferences** to industry labs including **NVIDIA**, **Meta**, **Wētā FX**, **Adobe**, **MiHoYo**, **Google**, and more.
 >
