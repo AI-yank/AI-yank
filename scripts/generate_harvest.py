@@ -670,6 +670,39 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
     row_owner = ["claude", "claude", "gpt", "gpt", "gemini", "gemini", "deepseek"]
     chars = ["claude", "gpt", "gemini", "deepseek"]
 
+    # Tiny Level-0 ground plants (3 natural variants + paddy shoot) so EVERY block is lush!
+    if is_dark:
+        lvl0_pal = {"g": "#234a2c", "G": "#2e6b3a", "l": "#478f52", "b": "#234e6b", "B": "#38789e"}
+    else:
+        lvl0_pal = {"g": "#6da36d", "G": "#4f8f52", "l": "#88c284", "b": "#69a8d1", "B": "#94c6e8"}
+
+    lvl0_variants = [
+        parse_art([
+            ".............", ".............", ".............", ".............",
+            ".............", ".............", ".............", ".............",
+            ".....l..G....", "......g.g....", ".....gggg....", ".............",
+            ".............",
+        ]),
+        parse_art([
+            ".............", ".............", ".............", ".............",
+            ".............", ".............", ".............", ".............",
+            "....G.l.G....", ".....GgG.....", "......g......", ".............",
+            ".............",
+        ]),
+        parse_art([
+            ".............", ".............", ".............", ".............",
+            ".............", ".............", ".............", ".............",
+            "......l......", ".....G.G.....", ".....ggg.....", ".............",
+            ".............",
+        ]),
+    ]
+    lvl0_paddy = parse_art([
+        ".............", ".............", ".............", ".............",
+        ".............", ".............", ".............", ".............",
+        ".....G.l.....", "......g......", "....bBggB....", ".............",
+        ".............",
+    ])
+
     defs_svg = []
     for cid in chars:
         cmap = PALETTES[cid]["colors"]
@@ -679,6 +712,9 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
         cmap = CROP_PALETTES[cid]
         for lvl in range(1, 5):
             defs_svg.append(f'<g id="crop-{cid}-{lvl}">{grid_to_svg_rects(get_crop_grid(cid, lvl), cmap)}</g>')
+    for vi, vgrid in enumerate(lvl0_variants):
+        defs_svg.append(f'<g id="crop-base-{vi}">{grid_to_svg_rects(vgrid, lvl0_pal)}</g>')
+    defs_svg.append(f'<g id="crop-base-paddy">{grid_to_svg_rects(lvl0_paddy, lvl0_pal)}</g>')
 
     # -----------------------------------------------------------------------
     # 2D Organic Random-Wandering Paths (up, down, diagonal, left, right + pauses!)
@@ -832,10 +868,16 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
             root_x = cx + cell / 2.0
             root_y = cy + cell - 1.5
             if lvl == 0:
-                # Subtle minimal tilled-soil dot so empty days stay calm & uncluttered
+                # Subtle soil patch + cute small baby plant/tuft so every single block is alive!
                 soil_svg.append(
-                    f'<rect x="{cx + 2}" y="{cy + 3}" width="{cell - 4}" height="{cell - 5}" rx="2" '
-                    f'fill="{paddy_mound if is_paddy else soil_empty}" opacity="0.55"/>'
+                    f'<ellipse cx="{root_x:.1f}" cy="{root_y + 1.0:.1f}" rx="4.2" ry="1.8" '
+                    f'fill="{paddy_mound if is_paddy else soil_empty}" opacity="0.65"/>'
+                )
+                base_id = "crop-base-paddy" if is_paddy else f"crop-base-{(c * 7 + r * 3) % 3}"
+                bpx = root_x - 6.5
+                bpy = root_y - 10.5
+                crops_svg.append(
+                    f'<g transform="translate({bpx:.1f},{bpy:.1f})"><use href="#{base_id}"/></g>'
                 )
             else:
                 # Soft earthy soil mound (or shimmering water ripple in DeepSeek's rice paddy)
