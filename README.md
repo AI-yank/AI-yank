@@ -6,7 +6,10 @@
 
 ## 👨‍💻 About Me
 
-> I work on **pretraining**, **generative AI**, and **CGI**.
+> I work on **pretraining**, **generative AI**, and **CGI**. I love tackling hard problems and building new things.
+>
+> *ἐὰν μὴ ἔλπηται, ἀνέλπιστον οὐκ ἐξευρήσει.*  
+> — Heraclitus
 
 <br />
 
