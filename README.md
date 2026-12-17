@@ -27,7 +27,7 @@
 | [**AI-yank/psdr-room**](https://github.com/AI-yank/psdr-room) | ⭐ 34 | Single-photo scene reconstruction · SIGGRAPH 2023 |
 <!-- PROJECTS_END -->
 
-## 🐍 Contribution Activity
+## 👒 Contribution Activity
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/waifu-harvest-dark.svg" />
