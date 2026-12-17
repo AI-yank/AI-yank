@@ -657,7 +657,7 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
         soil_mound_hi = "#dfd0b8"
         paddy_mound = "#b8d9f2"
 
-    svg_w, svg_h = 846, 264
+    svg_w, svg_h = 846, 336
     rows = 7
     cols = len(contrib_grid[0])
     cell, gap = 11, 3
@@ -999,7 +999,102 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
             f'<text x="{lx + 6}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="8.8" fill="{text_muted}">{waifu_meta[cid]["crop_label"]}</text>'
         )
 
-    foot_y = grid_y + rows * step + 30
+    # -----------------------------------------------------------------------
+    # Dynamic Harvest Competition Scoreboard (Pure CSS animated race bars + ticking counters!)
+    # Reflects each waifu's real lane commit weight while racing neck-and-neck!
+    # -----------------------------------------------------------------------
+    race_dur = 24.0
+    lane_score = {cid: 0 for cid in chars}
+    for r in range(rows):
+        ow = row_owner[r]
+        for c in range(cols):
+            lane_score[ow] += contrib_grid[r][c]
+    # Normalize DeepSeek's 1-row paddy x2 so she competes fairly against 2-row lanes
+    lane_score["deepseek"] *= 2
+    max_ls = max(1, max(lane_score.values()))
+
+    # 8-step exciting harvest race trajectories (fraction of bar width 0.08..0.98)
+    # Lead swaps back & forth dynamically as each waifu harvests flower clusters!
+    race_curves = {
+        "claude":   [0.08, 0.24, 0.36, 0.58, 0.66, 0.80, 0.92, 0.96],
+        "gpt":      [0.06, 0.18, 0.42, 0.50, 0.72, 0.78, 0.86, 0.91],
+        "gemini":   [0.10, 0.28, 0.34, 0.62, 0.68, 0.86, 0.90, 0.98],
+        "deepseek": [0.05, 0.20, 0.38, 0.48, 0.64, 0.82, 0.95, 0.93],
+    }
+
+    race_panel_y = grid_y + grid_h + 20
+    race_panel_h = 88
+    bar_x = grid_x + 76
+    bar_w = grid_w - 134  # ~605px wide race track!
+    bar_h = 9
+    bar_gap = 15
+
+    track_bg = "#161b22" if is_dark else "#eaeef2"
+    track_stroke = "#262c36" if is_dark else "#d0d7de"
+    race_bg = "#0f141a" if is_dark else "#f8fafc"
+
+    race_css = []
+    race_rows_svg = []
+    for idx, cid in enumerate(chars):
+        ry = race_panel_y + 24 + idx * bar_gap
+        accent = "#7B61FF" if (cid == "gpt" and not is_dark) else PALETTES[cid]["accent"]
+        name = PALETTES[cid]["name"]
+        # Scale final target slightly by real lane commit activity (min 40..99 harvested per round)
+        bonus = 0.82 + 0.18 * (lane_score[cid] / max_ls)
+        pts = [min(0.99, round(v * bonus, 3)) for v in race_curves[cid]]
+
+        # Build smooth CSS scaleX keyframes (with dramatic brief hold at 90-96% before next round!)
+        kf_lines = []
+        n_steps = len(pts)
+        for si, frac in enumerate(pts):
+            pct = (si / n_steps) * 88.0
+            kf_lines.append(f"{pct:.1f}% {{ transform: scaleX({frac:.3f}); }}")
+        kf_lines.append(f"95.0% {{ transform: scaleX({pts[-1]:.3f}); }}")
+        kf_lines.append(f"100% {{ transform: scaleX({pts[0]:.3f}); }}")
+        race_css.append(f"""
+    .rbar-{cid} {{
+      transform-origin: {bar_x}px 0px;
+      animation: race-{cid} {race_dur:.1f}s ease-in-out infinite;
+    }}
+    @keyframes race-{cid} {{
+      {chr(10).join("      " + l for l in kf_lines)}
+    }}""")
+
+        # Ticking live harvest counter (8 stepped numbers synced to bar progress!)
+        count_texts = []
+        for si, frac in enumerate(pts):
+            val = max(1, int(round(frac * 96)))
+            count_texts.append(
+                f'<text x="{bar_x + bar_w + 46}" y="{ry + 8}" text-anchor="end" '
+                f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9" font-weight="700" '
+                f'fill="{accent}" class="rc rc{si}">{val}</text>'
+            )
+
+        race_rows_svg.append(f'''
+    <circle cx="{grid_x + 12}" cy="{ry + 4.5}" r="3" fill="{accent}"/>
+    <text x="{grid_x + 20}" y="{ry + 8}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9" font-weight="600" fill="{text_bright}">{name}</text>
+    <rect x="{bar_x}" y="{ry}" width="{bar_w}" height="{bar_h}" rx="3" fill="{track_bg}" stroke="{track_stroke}" stroke-width="0.6"/>
+    <rect x="{bar_x}" y="{ry}" width="{bar_w}" height="{bar_h}" rx="3" fill="{accent}" class="rbar-{cid}" opacity="0.92"/>
+    {"".join(count_texts)}''')
+
+    # CSS for 8-step ticking harvest counters
+    rc_css = [f".rc {{ opacity: 0; animation: tickStep {race_dur:.1f}s steps(1) infinite; }}"]
+    for si in range(8):
+        start_t = -(si / 8.0) * race_dur
+        # Each slot is visible for 1/8 of the cycle (using negative delay offset)
+        rc_css.append(f".rc{si} {{ animation-delay: {((si / 8.0) * race_dur - race_dur):.2f}s; }}")
+    # Note: we actually want rc0 visible at 0..12.5%, rc1 at 12.5..25%, etc., so use positive/negative offset:
+    rc_css = [f".rc {{ opacity: 0; animation: tickStep {race_dur:.1f}s steps(1) infinite; }}"]
+    for si in range(8):
+        # At t=0: slot si needs phase = -si/8 of cycle -> wait: if @keyframes shows 0%..12.5%,
+        # then delay = +(si/8)*dur starts slot si at t = (si/8)*dur! To have it work cleanly on loop:
+        # Use negative delay for slot 0 (0s), and delay = (si/8)*dur - dur? Wait:
+        # With negative delay D = -(1 - si/8)*dur, at t=0 it is at phase (1 - si/8) -> hits 0% at t = (si/8)*dur!
+        d_sec = 0.0 if si == 0 else -((1.0 - si / 8.0) * race_dur)
+        rc_css.append(f".rc{si} {{ animation-delay: {d_sec:.2f}s; }}")
+    rc_css.append("@keyframes tickStep { 0%, 12.49% { opacity: 1; } 12.5%, 100% { opacity: 0; } }")
+
+    foot_y = race_panel_y + race_panel_h + 22
     scale_x = grid_x + grid_w - 208
     key_scales = {1: 0.95, 2: 1.15, 3: 1.38, 4: 1.65}
     growth_key_parts = []
@@ -1028,6 +1123,10 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
     .wf3 {{ animation-delay: -0.105s; }}
     @keyframes walkFrame {{ 0%, 24.99% {{ opacity: 1; }} 25%, 100% {{ opacity: 0; }} }}
     {"".join(waifu_css)}
+    {"".join(race_css)}
+    {" ".join(rc_css)}
+    .live-dot {{ animation: livePulse 1.4s ease-in-out infinite; }}
+    @keyframes livePulse {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: 0.25; }} }}
     .breeze {{
       transform-origin: 6.5px 11px;
       animation-name: windSway;
@@ -1086,6 +1185,16 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
   <g>{"".join(crops_svg)}</g>
   <g>{"".join(waifus_svg)}</g>
   <g>{"".join(sparkles_svg)}</g>
+
+  <!-- Live Harvest Competition Scoreboard -->
+  <g>
+    <rect x="{grid_x - 10}" y="{race_panel_y}" width="{grid_w + 20}" height="{race_panel_h}" rx="8" fill="{race_bg}" stroke="{border}" stroke-width="0.9"/>
+    <circle cx="{grid_x + 4}" cy="{race_panel_y + 13}" r="3" fill="#39d353" class="live-dot"/>
+    <text x="{grid_x + 12}" y="{race_panel_y + 16}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.2" font-weight="700" fill="{text_bright}">HARVEST COMPETITION</text>
+    <text x="{bar_x + bar_w + 46}" y="{race_panel_y + 16}" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="8.5" fill="{text_muted}">CROPS HARVESTED</text>
+    {"".join(race_rows_svg)}
+  </g>
+
   <text x="{grid_x}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" fill="{text_muted}">{footer_left}</text>
   <text x="{scale_x}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.2" fill="{text_muted}">Sprout</text>
   {growth_key}
