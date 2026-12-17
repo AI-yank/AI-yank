@@ -635,22 +635,37 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
     if is_dark:
         panel_bg, border = "#0d1117", "#30363d"
         text_muted, text_bright = "#8b949e", "#c9d1d9"
-        soil_empty, soil_tilled, soil_stroke = "#161b22", "#1f1b18", "#2b2520"
-        paddy_bg, paddy_stroke = "#132030", "#1e344d"
+        garden_bg = "#121814"
+        garden_border = "#243026"
+        row_band_a = "#161e18"
+        row_band_b = "#131a15"
+        paddy_band = "#111f2e"
+        soil_empty = "#1c241e"
+        soil_mound = "#36281d"
+        soil_mound_hi = "#4a3728"
+        paddy_mound = "#1b344d"
     else:
         panel_bg, border = "#ffffff", "#d0d7de"
         text_muted, text_bright = "#57606a", "#24292f"
-        soil_empty, soil_tilled, soil_stroke = "#f0ece6", "#e6dccf", "#d6c8b6"
-        paddy_bg, paddy_stroke = "#e3f0fa", "#bfd9ee"
+        garden_bg = "#f4f7f1"
+        garden_border = "#d5e0ce"
+        row_band_a = "#eef4e8"
+        row_band_b = "#e7efe0"
+        paddy_band = "#e1f0fb"
+        soil_empty = "#dde6d5"
+        soil_mound = "#cbb89d"
+        soil_mound_hi = "#dfd0b8"
+        paddy_mound = "#b8d9f2"
 
-    svg_w, svg_h = 846, 224
+    svg_w, svg_h = 846, 252
     rows = 7
     cols = len(contrib_grid[0])
     cell, gap = 11, 3
-    step = cell + gap
-    grid_w = cols * step - gap
-    grid_x = (svg_w - grid_w) // 2
-    grid_y = 66
+    step = cell + gap  # 14px
+    grid_w = cols * step - gap  # 739px
+    grid_x = (svg_w - grid_w) // 2  # 53px
+    grid_y = 84  # generous headroom for giant overflowing plants + wandering waifus!
+    grid_h = rows * step - gap  # 95px
 
     row_owner = ["claude", "claude", "gpt", "gpt", "gemini", "gemini", "deepseek"]
     chars = ["claude", "gpt", "gemini", "deepseek"]
@@ -671,7 +686,6 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
     # -----------------------------------------------------------------------
     x_min = grid_x - 8
     x_max = grid_x + grid_w - 30
-    # Sprite feet sit at ~y + 34px; map grid row r (0..6) to sprite top Y
     def row_to_y(r):
         return grid_y + r * step - 20
 
@@ -789,25 +803,59 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
       {fkf}
     }}""")
 
+    # Cozy Stardew-style garden bed backdrop (no harsh dark wireframe boxes!)
+    garden_bed_svg = [
+        f'<rect x="{grid_x - 10}" y="{grid_y - 8}" width="{grid_w + 20}" height="{grid_h + 18}" rx="8" fill="{garden_bg}" stroke="{garden_border}" stroke-width="1"/>'
+    ]
+    for r in range(rows):
+        ry = grid_y + r * step - 1
+        if r == 6:
+            band_fill = paddy_band
+        else:
+            band_fill = row_band_a if (r % 2 == 0) else row_band_b
+        garden_bed_svg.append(
+            f'<rect x="{grid_x - 5}" y="{ry}" width="{grid_w + 10}" height="{cell + 2}" rx="3" fill="{band_fill}"/>'
+        )
+
+    # Progressive plant scales: plants grow MUCH larger & overflow freely above their soil mound!
+    # Anchored at root center (6.5, 11.5) of the 13x13 crop sprite!
+    plant_scales = {1: 1.25, 2: 1.55, 3: 1.90, 4: 2.35}
+
     soil_svg, crops_svg = [], []
+    # Painter-sort back-to-front (r = 0 .. 6) so taller front plants overlap naturally!
     for r in range(rows):
         owner = row_owner[r]
         is_paddy = (owner == "deepseek")
         for c in range(cols):
             lvl = contrib_grid[r][c]
             cx, cy = grid_x + c * step, grid_y + r * step
-            fill = paddy_bg if is_paddy else (soil_empty if lvl == 0 else soil_tilled)
-            stroke = paddy_stroke if is_paddy else soil_stroke
-            soil_svg.append(
-                f'<rect x="{cx}" y="{cy}" width="{cell}" height="{cell}" rx="2" '
-                f'fill="{fill}" stroke="{stroke}" stroke-width="{"0.5" if lvl == 0 else "0.6"}"/>'
-            )
-            if lvl > 0:
-                # Find the closest waifu pass near this crop cell to sync its harvest pop!
+            root_x = cx + cell / 2.0
+            root_y = cy + cell - 1.5
+            if lvl == 0:
+                # Subtle minimal tilled-soil dot so empty days stay calm & uncluttered
+                soil_svg.append(
+                    f'<rect x="{cx + 2}" y="{cy + 3}" width="{cell - 4}" height="{cell - 5}" rx="2" '
+                    f'fill="{paddy_mound if is_paddy else soil_empty}" opacity="0.55"/>'
+                )
+            else:
+                # Soft earthy soil mound (or shimmering water ripple in DeepSeek's rice paddy)
+                mound_rx = 5.2 + lvl * 0.65
+                mound_ry = 2.6 + lvl * 0.25
+                soil_svg.append(
+                    f'<ellipse cx="{root_x:.1f}" cy="{root_y + 1.0:.1f}" rx="{mound_rx:.1f}" ry="{mound_ry:.1f}" '
+                    f'fill="{paddy_mound if is_paddy else soil_mound}"/>'
+                )
+                if not is_paddy:
+                    soil_svg.append(
+                        f'<ellipse cx="{root_x:.1f}" cy="{root_y + 0.4:.1f}" rx="{mound_rx - 1.5:.1f}" ry="{mound_ry - 0.8:.1f}" '
+                        f'fill="{soil_mound_hi}" opacity="0.6"/>'
+                    )
+
+                # Sync harvest pop to the closest waifu pass near this plant!
                 best_d = 9999.0
                 best_dur = 25.0
                 best_t = ((c * 1.7 + r * 3.1) % 25.0)
-                cell_mx, cell_my = cx + 5.5, cy + 5.5
+                cell_mx, cell_my = root_x, root_y
                 for cid in chars:
                     wdur, tl = waifu_timelines[cid]
                     for (ts, sx, sy) in tl:
@@ -817,8 +865,13 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
                             best_dur = wdur
                             best_t = ts
                 neg_delay = best_t - best_dur
+
+                # Place plant scaled by commit level, anchored at its roots so it grows UP & OUT!
+                sc = plant_scales[lvl]
+                px = root_x - 6.5 * sc
+                py = root_y - 11.0 * sc
                 crops_svg.append(
-                    f'<g transform="translate({cx - 1},{cy - 1})">'
+                    f'<g transform="translate({px:.1f},{py:.1f}) scale({sc:.2f})">'
                     f'<g class="crop-grow" style="animation-duration:{best_dur:.1f}s;animation-delay:{neg_delay:.2f}s">'
                     f'<use href="#crop-{owner}-{lvl}"/></g></g>'
                 )
@@ -857,13 +910,19 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
             f'<text x="{lx + 6}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="8.8" fill="{text_muted}">{waifu_meta[cid]["crop_label"]}</text>'
         )
 
-    foot_y = grid_y + rows * step + 22
-    scale_x = grid_x + grid_w - 178
-    growth_key = "".join(
-        f'<rect x="{scale_x + 48 + (lvl - 1) * 18}" y="{foot_y - 10}" width="11" height="11" rx="2" fill="{soil_tilled}" stroke="{soil_stroke}" stroke-width="0.5"/>'
-        f'<g transform="translate({scale_x + 47 + (lvl - 1) * 18},{foot_y - 11})"><use href="#crop-claude-{lvl}"/></g>'
-        for lvl in range(1, 5)
-    )
+    foot_y = grid_y + rows * step + 30
+    scale_x = grid_x + grid_w - 208
+    key_scales = {1: 0.95, 2: 1.15, 3: 1.38, 4: 1.65}
+    growth_key_parts = []
+    kx = scale_x + 48
+    for lvl in range(1, 5):
+        ksc = key_scales[lvl]
+        growth_key_parts.append(
+            f'<ellipse cx="{kx + 6:.1f}" cy="{foot_y - 1:.1f}" rx="6" ry="2.2" fill="{soil_mound}"/>'
+            f'<g transform="translate({kx + 6 - 6.5 * ksc:.1f},{foot_y - 1 - 11.0 * ksc:.1f}) scale({ksc:.2f})"><use href="#crop-claude-{lvl}"/></g>'
+        )
+        kx += 26
+    growth_key = "".join(growth_key_parts)
     footer_left = (
         f"{username} · {total_contribs:,} commits harvested"
         if total_contribs is not None
@@ -883,10 +942,10 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
     .crop-grow {{ transform-origin: 6.5px 11px; animation-name: harvestPop; animation-timing-function: ease-out; animation-iteration-count: infinite; }}
     @keyframes harvestPop {{
       0% {{ transform: scale(1); opacity: 1; }}
-      2% {{ transform: scale(1.25); opacity: 1; }}
+      2% {{ transform: scale(1.22); opacity: 1; }}
       5% {{ transform: scale(0.15); opacity: 0.1; }}
-      14% {{ transform: scale(0.25); opacity: 0.4; }}
-      26% {{ transform: scale(1.08); opacity: 1; }}
+      14% {{ transform: scale(0.25); opacity: 0.45; }}
+      26% {{ transform: scale(1.06); opacity: 1; }}
       32% {{ transform: scale(1); opacity: 1; }}
       100% {{ transform: scale(1); opacity: 1; }}
     }}
@@ -896,13 +955,14 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
   <text x="{grid_x + 150}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" fill="{text_muted}">// more commits = bigger crops!</text>
   {"".join(legend_items)}
   <line x1="{grid_x}" y1="38" x2="{grid_x + grid_w}" y2="38" stroke="{border}" stroke-width="1" opacity="0.6"/>
+  <g>{"".join(garden_bed_svg)}</g>
   <g>{"".join(soil_svg)}</g>
   <g>{"".join(crops_svg)}</g>
   <g>{"".join(waifus_svg)}</g>
   <text x="{grid_x}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" fill="{text_muted}">{footer_left}</text>
   <text x="{scale_x}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.2" fill="{text_muted}">Sprout</text>
   {growth_key}
-  <text x="{scale_x + 124}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.2" fill="{text_muted}">Giant</text>
+  <text x="{kx + 4}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.2" fill="{text_muted}">Giant</text>
 </svg>
 '''
     os.makedirs(out_dir, exist_ok=True)
