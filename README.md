@@ -1,9 +1,5 @@
 <a href="https://ai-yank.github.io/ciallo-world/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-world-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/banner-world-light.svg" />
-    <img alt="ciallo(∠·ω )⌒★ — Click to Play Pixel 3D Open World" src="./assets/banner-world-light.svg" />
-  </picture>
+  <img width="846" alt="ciallo(∠·ω )⌒★ — Click to Play 3D Pixel Open World" src="./assets/banner-world-3d.gif" />
 </a>
 
 ## 👾 About Me
@@ -16,8 +12,8 @@
 ## ⚡ GitHub Stats
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-total-dark.svg" />
-  <img width="100%" alt="GitHub statistics including psdr-cuda stars and personal focus — Python 34.58%, Rust 24.55%, C++ 18.08%, CUDA 12.04%, JavaScript 10.75%" src="./assets/activity-total-light.svg" />
+<source media="(prefers-color-scheme: dark)" srcset="./assets/activity-total-dark.svg" />
+<img width="100%" alt="GitHub statistics including psdr-cuda stars and personal focus — Python 34.58%, Rust 24.55%, C++ 18.08%, CUDA 12.04%, JavaScript 10.75%" src="./assets/activity-total-light.svg" />
 </picture>
 
 ## 🧩 Open Source Contributions
@@ -32,7 +28,7 @@
 ## 👒 Contribution Activity
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/waifu-harvest-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./assets/waifu-harvest-light.svg" />
-  <img alt="Contribution Harvest Game" src="./assets/waifu-harvest-light.svg" />
+<source media="(prefers-color-scheme: dark)" srcset="./assets/waifu-harvest-dark.svg" />
+<source media="(prefers-color-scheme: light)" srcset="./assets/waifu-harvest-light.svg" />
+<img alt="Contribution Harvest Game" src="./assets/waifu-harvest-light.svg" />
 </picture>
