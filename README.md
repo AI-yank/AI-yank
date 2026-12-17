@@ -1,7 +1,7 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-emote-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-emote-light.svg" />
-  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-emote-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-cgi-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-cgi-light.svg" />
+  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-cgi-light.svg" />
 </picture>
 
 ## 👨‍💻 About Me
@@ -11,16 +11,12 @@
 > *ἐὰν μὴ ἔλπηται, ἀνέλπιστον οὐκ ἐξευρήσει.*  
 > — Heraclitus
 
-<br />
-
 ## 📊 GitHub Stats
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-projects-dark.svg" />
-  <img width="100%" alt="GitHub statistics including psdr-cuda stars and personal focus — Python 34.58%, Rust 24.55%, C++ 18.08%, CUDA 12.04%, JavaScript 10.75%" src="./assets/activity-projects-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-aligned-dark.svg" />
+  <img width="100%" alt="GitHub statistics including psdr-cuda stars and personal focus — Python 34.58%, Rust 24.55%, C++ 18.08%, CUDA 12.04%, JavaScript 10.75%" src="./assets/activity-aligned-light.svg" />
 </picture>
-
-<br />
 
 ## 🌟 Open Source Contributions
 
@@ -31,8 +27,6 @@
 | [**AI-yank/psdr-jit**](https://github.com/AI-yank/psdr-jit) | ⭐ 60 | Unbiased physically based differentiable rendering |
 | [**AI-yank/psdr-room**](https://github.com/AI-yank/psdr-room) | ⭐ 34 | Single-photo scene reconstruction · SIGGRAPH Asia 2023 |
 <!-- PROJECTS_END -->
-
-<br />
 
 ## 🐍 Contribution Activity
 
