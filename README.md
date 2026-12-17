@@ -1,7 +1,7 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-cgi-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-cgi-light.svg" />
-  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-cgi-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-render-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-render-light.svg" />
+  <img width="100%" alt="ciallo (∠·ω )⌒★ I am Gaius" src="./assets/banner-render-light.svg" />
 </picture>
 
 ## 👨‍💻 About Me
@@ -14,8 +14,8 @@
 ## 📊 GitHub Stats
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-aligned-dark.svg" />
-  <img width="100%" alt="GitHub statistics including psdr-cuda stars and personal focus — Python 34.58%, Rust 24.55%, C++ 18.08%, CUDA 12.04%, JavaScript 10.75%" src="./assets/activity-aligned-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-total-dark.svg" />
+  <img width="100%" alt="GitHub statistics including psdr-cuda stars and personal focus — Python 34.58%, Rust 24.55%, C++ 18.08%, CUDA 12.04%, JavaScript 10.75%" src="./assets/activity-total-light.svg" />
 </picture>
 
 ## 🌟 Open Source Contributions

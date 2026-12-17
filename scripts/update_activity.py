@@ -36,8 +36,7 @@ if len(WEIGHTS) != len(LANGUAGES) or min(WEIGHTS) < 0 or sum(WEIGHTS) != 10000:
 
 def render(owned_stars, cuda_stars, u):
     total = owned_stars + cuda_stars
-    values = [("Own repo stars", f"{owned_stars:,}"),
-              ("psdr-cuda stars", f"{cuda_stars:,}"),
+    values = [("Total stars", f"{total:,}"),
               ("Public repos", u["public_repos"]),
               ("Followers", u["followers"]),
               ("Following", u["following"])]
@@ -50,8 +49,8 @@ def render(owned_stars, cuda_stars, u):
         add(f'<text x="23" y="32" font-size="17" font-weight="bold" fill="{green}">GitHub Stats</text>')
         add(f'<text x="450" y="32" font-size="17" font-weight="bold" fill="{green}">Top Languages</text><text x="451" y="168" font-size="10" fill="{muted}">Personal focus</text>')
         for i,(label,value) in enumerate(values):
-            y=55+23*i
-            icons=['★','★','▣','●','○']
+            y=60+29*i
+            icons=['★','▣','●','○']
             add(f'<text x="22" y="{y}" font-size="15" fill="{green}">{icons[i]}</text><text x="46" y="{y}" font-size="14">{escape(label)}</text><text x="220" y="{y}" text-anchor="end" font-size="14" font-weight="bold">{escape(str(value))}</text>')
         add(f'<circle cx="329" cy="93" r="41" fill="none" stroke="{green}" stroke-width="5" stroke-opacity=".3"/><circle cx="329" cy="93" r="34" fill="none" stroke="{green}" stroke-dasharray="2 4"/><text x="329" y="98" text-anchor="middle" font-size="23" font-weight="bold" fill="{green}">{total:,}</text><text x="329" y="114" font-size="10" text-anchor="middle">total stars</text>')
         # Scale all axes equally so the largest share reaches the outer ring.
@@ -75,7 +74,7 @@ def render(owned_stars, cuda_stars, u):
             x,y = point.split(",")
             add(f'<circle cx="{x}" cy="{y}" r="3" fill="{green}"/>')
         add('</g></svg>')
-        (ROOT/"assets"/f"activity-aligned-{mode}.svg").write_text("\n".join(lines))
+        (ROOT/"assets"/f"activity-total-{mode}.svg").write_text("\n".join(lines))
 
 def update_projects(counts):
     path = ROOT/"README.md"
