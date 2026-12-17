@@ -34,5 +34,3 @@
   <source media="(prefers-color-scheme: light)" srcset="./assets/waifu-harvest-light.svg" />
   <img alt="Contribution Harvest Game" src="./assets/waifu-harvest-light.svg" />
 </picture>
-
-<p align="center"><sub><a href="https://yank.ai">yank.ai</a></sub></p>
