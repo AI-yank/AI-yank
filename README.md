@@ -16,8 +16,8 @@
 ## 📊 GitHub Stats
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-focus-dark.svg" />
-  <img width="100%" alt="GitHub statistics and personal focus — Python 34.58%, Rust 24.55%, C++ 18.08%, CUDA 12.04%, JavaScript 10.75%" src="./assets/activity-focus-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-projects-dark.svg" />
+  <img width="100%" alt="GitHub statistics including psdr-cuda stars and personal focus — Python 34.58%, Rust 24.55%, C++ 18.08%, CUDA 12.04%, JavaScript 10.75%" src="./assets/activity-projects-light.svg" />
 </picture>
 
 <br />
