@@ -1,0 +1,826 @@
+#!/usr/bin/env python3
+"""
+Standalone, zero-dependency GitHub Contribution Harvest Game SVG generator.
+Fetches live 53x7 contribution data from GitHub's GraphQL API (when GITHUB_TOKEN
+is set) and renders dark + light animated Q-style pixel-art harvest SVGs:
+  - assets/waifu-harvest-dark.svg
+  - assets/waifu-harvest-light.svg
+
+More commits on a day = LARGER grown crop!
+  - NONE (0)           : Tilled soil / paddy water
+  - FIRST_QUARTILE (1) : Tiny sprout
+  - SECOND_QUARTILE (2): Medium budding crop
+  - THIRD_QUARTILE (3) : Large ripe crop
+  - FOURTH_QUARTILE (4): Giant sparkling overflowing prize crop!
+
+Usage:
+  GITHUB_TOKEN=... python3 scripts/generate_harvest.py --username AI-yank --out-dir assets
+"""
+
+import argparse
+import json
+import os
+import urllib.request
+import urllib.error
+
+W, H = 30, 28
+
+LEVEL_MAP = {
+    "NONE": 0,
+    "FIRST_QUARTILE": 1,
+    "SECOND_QUARTILE": 2,
+    "THIRD_QUARTILE": 3,
+    "FOURTH_QUARTILE": 4,
+}
+
+
+# ---------------------------------------------------------------------------
+# 1. GitHub GraphQL Contribution Fetcher (stdlib only, no pip packages!)
+# ---------------------------------------------------------------------------
+def fetch_github_contributions(username, token):
+    """Return (grid[row][col], total_contributions) for the last ~53 weeks."""
+    query = """
+    query($login: String!) {
+      user(login: $login) {
+        contributionsCollection {
+          contributionCalendar {
+            totalContributions
+            weeks {
+              contributionDays {
+                weekday
+                contributionCount
+                contributionLevel
+              }
+            }
+          }
+        }
+      }
+    }
+    """
+    payload = json.dumps({"query": query, "variables": {"login": username}}).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": "waifu-harvest-action",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+
+    if "errors" in data:
+        raise RuntimeError(f"GitHub GraphQL error: {data['errors']}")
+
+    cal = data["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+    total = cal["totalContributions"]
+    weeks = cal["weeks"][-53:]  # keep up to 53 most recent weeks
+    cols = len(weeks)
+    grid = [[0 for _ in range(cols)] for _ in range(7)]
+    for c, week in enumerate(weeks):
+        for day in week["contributionDays"]:
+            r = int(day["weekday"])
+            lvl = LEVEL_MAP.get(day["contributionLevel"], 0)
+            if 0 <= r < 7:
+                grid[r][c] = lvl
+    return grid, total
+
+
+def fallback_contributions(cols=53):
+    """Deterministic demo contribution grid used when running offline without GITHUB_TOKEN."""
+    grid = [[0 for _ in range(cols)] for _ in range(7)]
+    for r in range(7):
+        for c in range(cols):
+            v = ((c * 37 + r * 17 + (c ^ r) * 13) * 2654435761) & 0xFFFFFFFF
+            p = v % 100
+            boost = 16 if c > 40 else (8 if c > 25 else 0)
+            p = max(0, p - boost)
+            if p < 24:
+                lvl = 0
+            elif p < 52:
+                lvl = 1
+            elif p < 74:
+                lvl = 2
+            elif p < 89:
+                lvl = 3
+            else:
+                lvl = 4
+            grid[r][c] = lvl
+    return grid, None
+
+
+# ---------------------------------------------------------------------------
+# 2. Pixel Grid Helpers
+# ---------------------------------------------------------------------------
+def make_canvas(w=W, h=H):
+    return [["." for _ in range(w)] for _ in range(h)]
+
+
+def put(grid, x, y, ch):
+    if 0 <= y < len(grid) and 0 <= x < len(grid[0]):
+        grid[y][x] = ch
+
+
+def hline(grid, x1, x2, y, ch):
+    for x in range(x1, x2 + 1):
+        put(grid, x, y, ch)
+
+
+def rect(grid, x1, y1, x2, y2, ch):
+    for y in range(y1, y2 + 1):
+        for x in range(x1, x2 + 1):
+            put(grid, x, y, ch)
+
+
+def add_outline(grid, outline_ch="O"):
+    h, w = len(grid), len(grid[0])
+    out = [row[:] for row in grid]
+    for y in range(h):
+        for x in range(w):
+            if grid[y][x] == ".":
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and grid[ny][nx] != ".":
+                        out[y][x] = outline_ch
+                        break
+    return out
+
+
+def grid_to_svg_rects(grid, color_map):
+    rects = []
+    for y, row in enumerate(grid):
+        x = 0
+        w = len(row)
+        while x < w:
+            ch = row[x]
+            if ch == ".":
+                x += 1
+                continue
+            x2 = x + 1
+            while x2 < w and row[x2] == ch:
+                x2 += 1
+            fill = color_map[ch]
+            rects.append(f'<rect x="{x}" y="{y}" width="{x2 - x}" height="1" fill="{fill}"/>')
+            x = x2
+    return "".join(rects)
+
+
+# ---------------------------------------------------------------------------
+# 3. Polished Q-Style (30x28) AI Waifu Sprites
+# ---------------------------------------------------------------------------
+def build_q_frame(char_id, frame):
+    g = make_canvas(W, H)
+    bob = -1 if frame in (1, 3) else 0
+    sway = -1 if frame == 0 else (1 if frame == 2 else 0)
+    blink = (frame == 3)
+    sparkle = (frame in (1, 3))
+    y0 = 4 + bob
+
+    # Back features (wings, tails, hair)
+    if char_id == "claude":
+        rect(g, 7, y0 + 5, 22, y0 + 14, "h")
+        rect(g, 5, y0 + 9, 9, y0 + 16, "H")
+        hline(g, 5 + sway, 8 + sway, y0 + 17, "H")
+        hline(g, 6 + sway, 8 + sway, y0 + 18, "h")
+        put(g, 5 + sway, y0 + 18, "L")
+        rect(g, 21, y0 + 10, 23, y0 + 16, "H")
+        hline(g, 22, 23 + (1 if sway > 0 else 0), y0 + 17, "h")
+        put(g, 23 + (1 if sway > 0 else 0), y0 + 18, "h")
+
+    elif char_id == "gpt":
+        wy = 15 + bob + (-1 if frame in (1, 3) else 0)
+        hline(g, 2, 8, wy, "X")
+        hline(g, 1, 7, wy + 1, "h")
+        hline(g, 2, 6, wy + 2, "H")
+        put(g, 1, wy + 2, "X")
+        put(g, 3, wy + 3, "h")
+        put(g, 6, wy + 3, "h")
+        hline(g, 21, 27, wy, "X")
+        hline(g, 22, 28, wy + 1, "h")
+        hline(g, 23, 27, wy + 2, "H")
+        put(g, 28, wy + 2, "X")
+        put(g, 26, wy + 3, "h")
+        put(g, 23, wy + 3, "h")
+        rect(g, 7, y0 + 5, 22, y0 + 14, "h")
+        rect(g, 6, y0 + 10, 9, y0 + 16, "H")
+        hline(g, 6 + sway, 9, y0 + 17, "h")
+        put(g, 7 + sway, y0 + 18, "T")
+        ty = 22 + bob + (1 if frame == 0 else 0)
+        hline(g, 5, 10, ty, "H")
+        hline(g, 4, 9, ty + 1, "h")
+        hline(g, 2, 5, ty, "h")
+        put(g, 3, ty - 1, "X")
+        put(g, 5, ty - 1, "X")
+        put(g, 7, ty - 1, "T")
+        put(g, 2, ty + 1, "H")
+
+    elif char_id == "gemini":
+        rect(g, 7, y0 + 5, 22, y0 + 13, "h")
+        rect(g, 5, y0 + 9, 8, y0 + 12, "H")
+        hline(g, 5 + sway, 8 + sway, y0 + 13, "M")
+        hline(g, 4 + sway, 7 + sway, y0 + 14, "M")
+        hline(g, 5 + sway, 7 + sway, y0 + 15, "m")
+        put(g, 6 + sway, y0 + 16, "m")
+        rect(g, 21, y0 + 9, 24, y0 + 12, "H")
+        rx = 1 if sway > 0 else 0
+        hline(g, 21 + rx, 24 + rx, y0 + 13, "M")
+        hline(g, 22 + rx, 24 + rx, y0 + 14, "M")
+        hline(g, 22 + rx, 24 + rx, y0 + 15, "m")
+        put(g, 23 + rx, y0 + 16, "m")
+        ty = 22 + bob + (-1 if frame == 2 else 0)
+        hline(g, 7, 10, ty, "h")
+        hline(g, 4, 7, ty, "H")
+        hline(g, 3, 5, ty - 1, "M")
+        put(g, 2, ty - 2, "m")
+        put(g, 3, ty - 2, "m")
+
+    elif char_id == "deepseek":
+        rect(g, 7, y0 + 5, 22, y0 + 14, "h")
+        rect(g, 5, y0 + 10, 9, y0 + 16, "H")
+        hline(g, 5 + sway, 8 + sway, y0 + 17, "L")
+        rect(g, 21, y0 + 10, 23, y0 + 15, "H")
+        ty = 22 + bob + (1 if frame == 0 else (-1 if frame == 2 else 0))
+        hline(g, 6, 10, ty, "G")
+        hline(g, 5, 9, ty + 1, "G")
+        hline(g, 6, 8, ty + 1, "a")
+        hline(g, 4, 6, ty - 1, "G")
+        put(g, 2, ty - 3, "G")
+        put(g, 3, ty - 2, "G")
+        put(g, 4, ty - 2, "G")
+        put(g, 1, ty - 1, "G")
+        put(g, 2, ty - 1, "G")
+        put(g, 2, ty, "a")
+
+    # Tiny 2px stubby Q-style feet
+    fy = 24
+    if frame == 0:
+        rect(g, 12, fy, 13, fy + 1, "F")
+        rect(g, 17, fy - 1, 18, fy, "F")
+    elif frame == 2:
+        rect(g, 12, fy - 1, 13, fy, "F")
+        rect(g, 17, fy, 18, fy + 1, "F")
+    else:
+        rect(g, 12, fy - 1, 13, fy, "F")
+        rect(g, 16, fy - 1, 17, fy, "F")
+
+    if char_id in ("gemini", "deepseek"):
+        put(g, 12, fy - 1 if frame != 0 else fy, "C")
+        put(g, 17 if frame not in (1, 3) else 16, fy - 1 if frame != 2 else fy, "C")
+
+    # Compact 5px Q-style dress
+    by = 19 + bob
+    rect(g, 11, by, 19, by + 2, "C")
+    rect(g, 10, by + 2, 20, by + 4, "K")
+
+    if char_id == "claude":
+        rect(g, 11, by, 19, by + 1, "C")
+        hline(g, 11, 19, by, "s")
+        put(g, 15, by, "A")
+        put(g, 15, by + 1, "K")
+        hline(g, 11, 19, by + 2, "K")
+        rect(g, 10, by + 3, 20, by + 4, "C")
+        put(g, 15, by + 3, "T")
+        put(g, 15, by + 4, "T")
+        put(g, 11, by + 4, "K")
+        put(g, 19, by + 4, "K")
+    elif char_id == "gpt":
+        rect(g, 11, by, 19, by + 1, "C")
+        hline(g, 11, 19, by, "T")
+        put(g, 15, by, "X")
+        put(g, 15, by + 1, "T")
+        rect(g, 10, by + 2, 20, by + 4, "C")
+        hline(g, 11, 19, by + 2, "X")
+        put(g, 12, by + 3, "h")
+        put(g, 15, by + 3, "h")
+        put(g, 18, by + 3, "h")
+        hline(g, 10, 20, by + 4, "T")
+    elif char_id == "gemini":
+        rect(g, 11, by, 19, by + 1, "K")
+        hline(g, 14, 16, by, "C")
+        put(g, 15, by + 1, "a")
+        hline(g, 11, 19, by + 2, "M")
+        rect(g, 10, by + 3, 20, by + 4, "K")
+        rect(g, 13, by + 3, 17, by + 4, "C")
+        put(g, 11, by + 4, "a")
+        put(g, 19, by + 4, "a")
+    elif char_id == "deepseek":
+        rect(g, 11, by, 19, by + 1, "K")
+        rect(g, 14, by, 16, by + 1, "C")
+        put(g, 15, by, "k")
+        rect(g, 10, by + 2, 20, by + 4, "K")
+        rect(g, 13, by + 2, 17, by + 3, "C")
+        hline(g, 10, 20, by + 4, "C")
+
+    # Stubby arms
+    arm_ly = by + 1 + (1 if frame == 2 else 0)
+    arm_ry = by + 1 + (1 if frame == 0 else 0)
+    put(g, 10, arm_ly, "C")
+    put(g, 9, arm_ly + 1, "S")
+    put(g, 20, arm_ry, "C")
+    put(g, 21, arm_ry + 1, "S")
+
+    if char_id == "claude":
+        rect(g, 10, by, 12, by + 2, "X")
+        put(g, 11, by + 1, "A")
+
+    # Large Q-style head & glossy 3x4 eyes
+    rect(g, 9, y0 + 5, 21, y0 + 13, "S")
+    hline(g, 10, 20, y0 + 14, "S")
+    put(g, 9, y0 + 12, "s")
+    put(g, 10, y0 + 13, "s")
+    put(g, 10, y0 + 14, "s")
+
+    if blink:
+        bch = "O" if char_id == "gemini" else "e"
+        hline(g, 11, 13, y0 + 10, bch)
+        put(g, 11, y0 + 11, bch)
+        hline(g, 17, 19, y0 + 10, bch)
+        put(g, 19, y0 + 11, bch)
+    else:
+        for eye_idx, ex in enumerate((11, 17)):
+            if char_id == "gemini" and eye_idx == 1:
+                e_main, e_dark, e_shine = "Y", "y", "W"
+            else:
+                e_main, e_dark, e_shine = "E", "e", "a"
+            hline(g, ex, ex + 2, y0 + 8, e_dark)
+            rect(g, ex, y0 + 9, ex + 2, y0 + 11, e_main)
+            put(g, ex + 1, y0 + 9, e_dark)
+            put(g, ex, y0 + 9, "W")
+            put(g, ex + 2, y0 + 11, e_shine)
+
+    hline(g, 10, 11, y0 + 12, "B")
+    hline(g, 19, 20, y0 + 12, "B")
+    put(g, 15, y0 + 13, "B")
+    put(g, 16, y0 + 13, "s")
+
+    # Hair crown & bangs
+    hline(g, 11, 19, y0, "H")
+    hline(g, 9, 21, y0 + 1, "H")
+    hline(g, 8, 22, y0 + 2, "H")
+    rect(g, 7, y0 + 3, 22, y0 + 6, "H")
+
+    if char_id == "gpt":
+        hline(g, 10, 12, y0 + 1, "h")
+        hline(g, 17, 19, y0 + 1, "h")
+        hline(g, 8, 22, y0 + 5, "h")
+        put(g, 14, y0 + 4, "h")
+        put(g, 15, y0 + 4, "h")
+    else:
+        hline(g, 11, 13, y0 + 2, "L")
+        hline(g, 16, 18, y0 + 2, "L")
+        put(g, 10, y0 + 3, "L")
+        put(g, 14, y0 + 3, "L")
+        put(g, 19, y0 + 3, "L")
+
+    hline(g, 8, 22, y0 + 6, "H")
+    for bx in (10, 14, 15, 16, 20):
+        put(g, bx, y0 + 7, "H")
+    put(g, 15, y0 + 8, "h")
+    for sy in range(y0 + 7, y0 + 14):
+        put(g, 8, sy, "H")
+        put(g, 9, sy, "H" if sy < y0 + 10 else "h")
+    for sy in range(y0 + 7, y0 + 13):
+        put(g, 21, sy, "H" if sy < y0 + 10 else "h")
+        put(g, 22, sy, "h")
+
+    # Head accessories
+    if char_id == "claude":
+        put(g, 19, y0 + 1, "A")
+        put(g, 19, y0 + 3, "A")
+        put(g, 18, y0 + 2, "A")
+        put(g, 20, y0 + 2, "A")
+        put(g, 19, y0 + 2, "W" if sparkle else "a")
+        put(g, 21, y0 + 2, "K")
+        put(g, 21, y0 + 3, "K")
+        put(g, 22, y0 + 3, "K")
+        put(g, 21, y0 + 4, "C")
+        put(g, 22, y0 + 4, "C")
+    elif char_id == "gpt":
+        put(g, 9, y0 + 1, "G")
+        put(g, 8, y0, "X")
+        put(g, 8, y0 - 1, "G")
+        put(g, 9, y0 - 2, "X")
+        put(g, 21, y0 + 1, "G")
+        put(g, 22, y0, "X")
+        put(g, 22, y0 - 1, "G")
+        put(g, 21, y0 - 2, "X")
+        put(g, 15, y0 - 1, "H")
+        put(g, 16, y0 - 1, "h")
+        put(g, 23, y0 + 6, "S")
+        put(g, 21, y0 + 3, "X")
+        put(g, 22, y0 + 3, "W")
+    elif char_id == "gemini":
+        hline(g, 8, 10, y0 + 1, "H")
+        put(g, 8, y0, "H")
+        put(g, 9, y0, "H")
+        put(g, 8, y0 - 1, "H")
+        put(g, 9, y0 + 1, "B")
+        hline(g, 19, 21, y0 + 1, "H")
+        put(g, 20, y0, "H")
+        put(g, 21, y0, "H")
+        put(g, 21, y0 - 1, "H")
+        put(g, 20, y0 + 1, "B")
+        put(g, 14, y0 - 1, "H")
+        put(g, 15, y0 - 2, "L")
+        put(g, 20, y0 + 2, "a")
+        put(g, 20, y0 + 4, "a")
+        put(g, 19, y0 + 3, "a")
+        put(g, 21, y0 + 3, "a")
+        put(g, 20, y0 + 3, "W")
+        if sparkle:
+            put(g, 4, y0 + 1, "a")
+            put(g, 5, y0 + 2, "W")
+            put(g, 26, y0 + 1, "a")
+    elif char_id == "deepseek":
+        hline(g, 10, 20, y0 + 1, "C")
+        for hx in (11, 13, 15, 17, 19):
+            put(g, hx, y0, "C")
+        put(g, 13, y0 - 1, "H")
+        put(g, 14, y0 - 2, "H")
+        put(g, 15, y0 - 2, "L")
+        put(g, 16, y0 - 1, "H")
+        hline(g, 6, 7, y0 + 5, "G")
+        hline(g, 4, 6, y0 + 6, "G")
+        hline(g, 3, 5, y0 + 7, "G")
+        put(g, 5, y0 + 7, "a")
+        hline(g, 22, 23, y0 + 5, "G")
+        hline(g, 23, 25, y0 + 6, "G")
+        hline(g, 24, 26, y0 + 7, "G")
+        put(g, 24, y0 + 7, "a")
+
+    return add_outline(g, "O")
+
+
+PALETTES = {
+    "claude": {
+        "name": "Claude",
+        "accent": "#E8743B",
+        "colors": {
+            "O": "#2A1812", "S": "#FFE9DC", "s": "#D8A990", "B": "#FF98A4",
+            "W": "#FFFFFF", "E": "#D4622A", "e": "#5C240E", "H": "#E8743B",
+            "h": "#B84A1E", "L": "#FFAB73", "G": "#C85A28", "A": "#FFA940",
+            "a": "#FFF0C2", "C": "#FAF4EB", "T": "#E8743B", "K": "#242228",
+            "k": "#141218", "F": "#E8D5C4", "X": "#6B3820", "M": "#F4A582",
+            "m": "#FFF0C2", "Y": "#FFA940", "y": "#5C240E",
+        },
+    },
+    "gpt": {
+        "name": "GPT",
+        "accent": "#C4B5FD",
+        "colors": {
+            "O": "#33304A", "S": "#FFF0E8", "s": "#E6C4B6", "B": "#FFAAC0",
+            "W": "#FFFFFF", "E": "#9E88D4", "e": "#51407A", "H": "#FFFFFF",
+            "h": "#C6CCE2", "L": "#F4F6FC", "G": "#AEB6D0", "A": "#E2E6F2",
+            "a": "#E0D7FF", "C": "#FFFFFF", "T": "#AEB6D2", "K": "#DDE2F2",
+            "k": "#AEB6D0", "F": "#E2E7F5", "X": "#8790B0", "M": "#C6CCE2",
+            "m": "#FFFFFF", "Y": "#9E88D4", "y": "#51407A",
+        },
+    },
+    "gemini": {
+        "name": "Gemini",
+        "accent": "#A78BFA",
+        "colors": {
+            "O": "#1D1638", "S": "#FFEAE0", "s": "#ECC4B8", "B": "#FF9EC4",
+            "W": "#FFFFFF", "E": "#E84A7F", "e": "#7A1C42", "Y": "#F5B82E",
+            "y": "#8A5608", "H": "#7388F5", "h": "#4B5CC4", "L": "#B8C6FF",
+            "G": "#60A5FA", "M": "#B07CF7", "m": "#F096F5", "A": "#C4B5FD",
+            "a": "#93E5FF", "C": "#FFFFFF", "T": "#8B5CF6", "K": "#23214A",
+            "k": "#141230", "F": "#4A3D8F", "X": "#23214A",
+        },
+    },
+    "deepseek": {
+        "name": "DeepSeek",
+        "accent": "#5B94D6",
+        "colors": {
+            "O": "#121A33", "S": "#FFEAE0", "s": "#ECC5B4", "B": "#FF98B0",
+            "W": "#FFFFFF", "E": "#6B6DC4", "e": "#2D2E66", "H": "#5B94D6",
+            "h": "#3869A8", "L": "#96C8F8", "G": "#2C4278", "A": "#7DD3FC",
+            "a": "#CBE8FF", "C": "#FFFFFF", "T": "#5B94D6", "K": "#242D54",
+            "k": "#151B36", "F": "#242D54", "X": "#242D54", "M": "#5B94D6",
+            "m": "#CBE8FF", "Y": "#6B6DC4", "y": "#2D2E66",
+        },
+    },
+}
+
+
+# ---------------------------------------------------------------------------
+# 4. 13x13 Pixel-Art Crops (Levels 1..4: Sprout -> Bud -> Ripe -> Giant!)
+# ---------------------------------------------------------------------------
+CROP_PALETTES = {
+    "claude": {
+        "g": "#2E7D32", "G": "#4CAF50", "l": "#81C784", "b": "#5D3A1A",
+        "B": "#8D5524", "p": "#E8743B", "P": "#FFB300", "Y": "#FFE066", "W": "#FFFFFF",
+    },
+    "gpt": {
+        "g": "#3B7A75", "G": "#56A89D", "l": "#8BD3C7", "p": "#B4A5E8",
+        "P": "#E2E6F5", "Y": "#FFFFFF", "b": "#7C6BB8", "B": "#D8C8FF", "W": "#FFFFFF",
+    },
+    "gemini": {
+        "g": "#3B4CA8", "G": "#6366F1", "l": "#93C5FD", "p": "#A855F7",
+        "P": "#38BDF8", "Y": "#FDE047", "b": "#E84A7F", "B": "#F0ABFC", "W": "#FFFFFF",
+    },
+    "deepseek": {
+        "g": "#2E7D32", "G": "#4CAF50", "l": "#86EFAC", "p": "#E2C275",
+        "P": "#F8FAFC", "Y": "#FFFFFF", "b": "#38BDF8", "B": "#BAE6FD", "W": "#FFFFFF",
+    },
+}
+
+
+def parse_art(lines):
+    return [list(row.ljust(13, ".")[:13]) for row in lines]
+
+
+def get_crop_grid(crop_id, level):
+    if level == 1:
+        return parse_art([
+            ".............", ".............", ".............", ".............",
+            ".............", ".............", ".............", ".....l.G.....",
+            "......G......", "......g......", ".....ggg.....", ".............",
+            ".............",
+        ])
+    if level == 2:
+        art = {
+            "claude": [
+                ".............", ".............", ".............", ".............",
+                ".....pPp.....", ".....PBP.....", ".....pGp.....", "....l.g.G....",
+                ".....GgG.....", "......g......", ".....ggg.....", ".............",
+                ".............",
+            ],
+            "gpt": [
+                ".............", ".............", ".............", ".............",
+                "......Y......", ".....PYP.....", "....pPBPp....", ".....GGG.....",
+                "....lGgGl....", ".....ggg.....", ".............", ".............",
+                ".............",
+            ],
+            "gemini": [
+                ".............", ".............", ".............", "......P......",
+                ".....pYp.....", "....PYWYP....", ".....pYp.....", "......g......",
+                "....l.g.G....", ".....ggg.....", ".............", ".............",
+                ".............",
+            ],
+            "deepseek": [
+                ".............", ".............", ".............", ".....pPY.....",
+                "....P.p.G....", ".....G.g.....", "....lGgG.....", "......g......",
+                ".....gGg.....", "....bgggB....", ".............", ".............",
+                ".............",
+            ],
+        }[crop_id]
+        return parse_art(art)
+    if level == 3:
+        art = {
+            "claude": [
+                ".............", ".............", "....pPYPp....", "...pPbbbPp...",
+                "...PYbBbYP...", "...pPbbbPp...", "....pPGPp....", "...lG.g.Gl...",
+                "....GGgGG....", "......g......", ".....ggg.....", ".............",
+                ".............",
+            ],
+            "gpt": [
+                ".............", ".............", "......Y......", "....Y.Y.Y....",
+                "...PYPYPYP...", "..pPPYBYPPp..", "...pPPBPPp...", "..lGGGGGGGl..",
+                "...gGGGGgg...", "....ggggg....", ".............", ".............",
+                ".............",
+            ],
+            "gemini": [
+                ".............", "......W......", "......P......", ".....pPp.....",
+                "...pPYWYPp...", "..PPYWbWYPP..", "...pPYWYPp...", ".....pGp.....",
+                "...lG.g.Gl...", ".....ggg.....", ".............", ".............",
+                ".............",
+            ],
+            "deepseek": [
+                ".............", ".............", "...pPY.Yp....", "..PYYp.pYP...",
+                "..pP.g.pPY...", ".....G..G....", "...lGgGgGl...", "....GGgGG....",
+                ".....ggg.....", "...bBgggBb...", ".............", ".............",
+                ".............",
+            ],
+        }[crop_id]
+        return parse_art(art)
+    art = {
+        "claude": [
+            ".W...pYp...W.", "...pPYPYPp...", "..pPYbbbYPp..", ".pPYbbBbbYPp.",
+            ".PYPbbBbbPYP.", ".pPYbbBbbYPp.", "..pPYbbbYPp..", "...pPYGYPp...",
+            "..lGG.g.GGl..", "...GGGgGGG...", "......g......", "....ggggg....",
+            ".............",
+        ],
+        "gpt": [
+            ".W....Y....W.", "...Y..Y..Y...", "..PY.PYP.YP..", ".pPYPYWYPYPp.",
+            ".pPPYWBWYPPp.", "..pPPBBBPPp..", "...pPPPPPp...", ".lGGGGGGGGGl.",
+            "..gGGGGGGGg..", "...ggggggg...", ".............", ".............",
+            ".............",
+        ],
+        "gemini": [
+            ".W....W....W.", "......P......", ".....pPp.....", "....pPYPp....",
+            "..pPYPWPYPp..", ".PPYWbWbWYPP.", "..pPYPWPYPp..", "....pPYPp....",
+            "...lGpGpGl...", "....GGgGG....", ".....ggg.....", ".............",
+            ".............",
+        ],
+        "deepseek": [
+            ".W..pPYYp..W.", "..pPYYPYPp...", ".PYYPp.pYYP..", ".PYYp.g.pYYP.",
+            "..pP..G..pP..", "....lGgGl....", "..lGGgGgGGl..", "...GGGgGGG...",
+            ".....ggg.....", "..bBBgggBBb..", "...bbbbbbb...", ".............",
+            ".............",
+        ],
+    }[crop_id]
+    return parse_art(art)
+
+
+# ---------------------------------------------------------------------------
+# 5. SVG Renderer (Dark & Light Themes)
+# ---------------------------------------------------------------------------
+def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme="dark"):
+    is_dark = theme == "dark"
+    if is_dark:
+        panel_bg, border = "#0d1117", "#30363d"
+        text_muted, text_bright = "#8b949e", "#c9d1d9"
+        soil_empty, soil_tilled, soil_stroke = "#161b22", "#1f1b18", "#2b2520"
+        paddy_bg, paddy_stroke = "#132030", "#1e344d"
+    else:
+        panel_bg, border = "#ffffff", "#d0d7de"
+        text_muted, text_bright = "#57606a", "#24292f"
+        soil_empty, soil_tilled, soil_stroke = "#f0ece6", "#e6dccf", "#d6c8b6"
+        paddy_bg, paddy_stroke = "#e3f0fa", "#bfd9ee"
+
+    svg_w, svg_h = 846, 224
+    rows = 7
+    cols = len(contrib_grid[0])
+    cell, gap = 11, 3
+    step = cell + gap
+    grid_w = cols * step - gap
+    grid_x = (svg_w - grid_w) // 2
+    grid_y = 66
+
+    row_owner = ["claude", "claude", "gpt", "gpt", "gemini", "gemini", "deepseek"]
+    chars = ["claude", "gpt", "gemini", "deepseek"]
+
+    defs_svg = []
+    for cid in chars:
+        cmap = PALETTES[cid]["colors"]
+        for f_idx in range(4):
+            defs_svg.append(f'<g id="{cid}-f{f_idx}">{grid_to_svg_rects(build_q_frame(cid, f_idx), cmap)}</g>')
+    for cid in chars:
+        cmap = CROP_PALETTES[cid]
+        for lvl in range(1, 5):
+            defs_svg.append(f'<g id="crop-{cid}-{lvl}">{grid_to_svg_rects(get_crop_grid(cid, lvl), cmap)}</g>')
+
+    lane_cfg = {
+        "claude":   {"dur": 20.0, "phase": -2.0,  "y": grid_y - 16, "crop_label": "Sunflowers"},
+        "gpt":      {"dur": 23.0, "phase": -13.0, "y": grid_y + 12, "crop_label": "Moon-Lotus"},
+        "gemini":   {"dur": 19.0, "phase": -6.0,  "y": grid_y + 40, "crop_label": "Starfruit"},
+        "deepseek": {"dur": 21.5, "phase": -16.0, "y": grid_y + 62, "crop_label": "White Rice"},
+    }
+
+    soil_svg, crops_svg = [], []
+    denom = max(1, cols - 1)
+    for r in range(rows):
+        owner = row_owner[r]
+        dur = lane_cfg[owner]["dur"]
+        phase = lane_cfg[owner]["phase"]
+        is_paddy = (owner == "deepseek")
+        for c in range(cols):
+            lvl = contrib_grid[r][c]
+            cx, cy = grid_x + c * step, grid_y + r * step
+            fill = paddy_bg if is_paddy else (soil_empty if lvl == 0 else soil_tilled)
+            stroke = paddy_stroke if is_paddy else soil_stroke
+            soil_svg.append(
+                f'<rect x="{cx}" y="{cy}" width="{cell}" height="{cell}" rx="2" '
+                f'fill="{fill}" stroke="{stroke}" stroke-width="{"0.5" if lvl == 0 else "0.6"}"/>'
+            )
+            if lvl > 0:
+                hit_t = (phase + (c / denom) * 0.48 * dur) % dur
+                neg_delay = hit_t - dur
+                crops_svg.append(
+                    f'<g transform="translate({cx - 1},{cy - 1})">'
+                    f'<g class="crop-grow" style="animation-duration:{dur:.1f}s;animation-delay:{neg_delay:.2f}s">'
+                    f'<use href="#crop-{owner}-{lvl}"/></g></g>'
+                )
+
+    sprite_scale = 1.28
+    half_w = (W * sprite_scale) / 2.0
+    x_left = grid_x - 10
+    x_right = grid_x + grid_w - 30
+
+    waifus_svg = []
+    for cid in chars:
+        cfg = lane_cfg[cid]
+        dur, phase, wy = cfg["dur"], cfg["phase"], cfg["y"]
+        pill_color = "#6D5CAE" if (cid == "gpt" and not is_dark) else PALETTES[cid]["accent"]
+        label = PALETTES[cid]["name"]
+        waifus_svg.append(f'''
+    <g transform="translate(0, {wy})">
+      <g class="lane-patrol" style="animation-duration:{dur:.1f}s;animation-delay:{phase:.1f}s">
+        <g class="lane-flip" style="animation-duration:{dur:.1f}s;animation-delay:{phase:.1f}s">
+          <g transform="scale({sprite_scale})">
+            <ellipse cx="15" cy="26.5" rx="7.5" ry="1.8" fill="#000000" opacity="{0.38 if is_dark else 0.16}"/>
+            <use href="#{cid}-f0" class="wf wf0"/>
+            <use href="#{cid}-f1" class="wf wf1"/>
+            <use href="#{cid}-f2" class="wf wf2"/>
+            <use href="#{cid}-f3" class="wf wf3"/>
+          </g>
+        </g>
+        <g transform="translate({half_w:.1f}, -3)">
+          <rect x="-19" y="-8.5" width="38" height="10" rx="3" fill="{'#161b22' if is_dark else '#f6f8fa'}" stroke="{pill_color}" stroke-width="0.85" opacity="0.92"/>
+          <text x="0" y="-1.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="6.4" font-weight="700" fill="{pill_color}">{label}</text>
+        </g>
+      </g>
+    </g>''')
+
+    legend_x = 438
+    legend_items = []
+    for i, cid in enumerate(chars):
+        lx = legend_x + i * 92
+        accent = "#6D5CAE" if (cid == "gpt" and not is_dark) else PALETTES[cid]["accent"]
+        legend_items.append(
+            f'<circle cx="{lx}" cy="24" r="3" fill="{accent}"/>'
+            f'<text x="{lx + 6}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="8.8" fill="{text_muted}">{lane_cfg[cid]["crop_label"]}</text>'
+        )
+
+    foot_y = grid_y + rows * step + 22
+    scale_x = grid_x + grid_w - 178
+    growth_key = "".join(
+        f'<rect x="{scale_x + 48 + (lvl - 1) * 18}" y="{foot_y - 10}" width="11" height="11" rx="2" fill="{soil_tilled}" stroke="{soil_stroke}" stroke-width="0.5"/>'
+        f'<g transform="translate({scale_x + 47 + (lvl - 1) * 18},{foot_y - 11})"><use href="#crop-claude-{lvl}"/></g>'
+        for lvl in range(1, 5)
+    )
+    footer_left = (
+        f"{username} · {total_contribs:,} commits harvested"
+        if total_contribs is not None
+        else f"{username} · Q-style harvest farm"
+    )
+
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {svg_w} {svg_h}" width="{svg_w}" height="{svg_h}" shape-rendering="crispEdges">
+  <defs>{"".join(defs_svg)}</defs>
+  <style>
+    .wf {{ opacity: 0; animation: walkFrame 0.52s steps(1) infinite; }}
+    .wf0 {{ animation-delay: 0s; }}
+    .wf1 {{ animation-delay: -0.39s; }}
+    .wf2 {{ animation-delay: -0.26s; }}
+    .wf3 {{ animation-delay: -0.13s; }}
+    @keyframes walkFrame {{ 0%, 24.99% {{ opacity: 1; }} 25%, 100% {{ opacity: 0; }} }}
+    .lane-patrol {{ animation-name: patrolX; animation-timing-function: linear; animation-iteration-count: infinite; }}
+    @keyframes patrolX {{
+      0% {{ transform: translateX({x_left}px); }}
+      48% {{ transform: translateX({x_right}px); }}
+      50% {{ transform: translateX({x_right}px); }}
+      98% {{ transform: translateX({x_left}px); }}
+      100% {{ transform: translateX({x_left}px); }}
+    }}
+    .lane-flip {{ transform-origin: {half_w:.1f}px 0px; animation-name: flipX; animation-timing-function: steps(1); animation-iteration-count: infinite; }}
+    @keyframes flipX {{ 0%, 49.99% {{ transform: scaleX(1); }} 50%, 99.99% {{ transform: scaleX(-1); }} 100% {{ transform: scaleX(1); }} }}
+    .crop-grow {{ transform-origin: 6.5px 11px; animation-name: harvestPop; animation-timing-function: ease-out; animation-iteration-count: infinite; }}
+    @keyframes harvestPop {{
+      0% {{ transform: scale(1); opacity: 1; }}
+      2% {{ transform: scale(1.25); opacity: 1; }}
+      5% {{ transform: scale(0.15); opacity: 0.1; }}
+      14% {{ transform: scale(0.25); opacity: 0.4; }}
+      26% {{ transform: scale(1.08); opacity: 1; }}
+      32% {{ transform: scale(1); opacity: 1; }}
+      100% {{ transform: scale(1); opacity: 1; }}
+    }}
+  </style>
+  <rect x="0.5" y="0.5" width="{svg_w - 1}" height="{svg_h - 1}" rx="10" fill="{panel_bg}" stroke="{border}" stroke-width="1"/>
+  <text x="{grid_x}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="600" fill="{text_bright}">&gt;_ commit_harvest.exe</text>
+  <text x="{grid_x + 150}" y="27" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" fill="{text_muted}">// more commits = bigger crops!</text>
+  {"".join(legend_items)}
+  <line x1="{grid_x}" y1="38" x2="{grid_x + grid_w}" y2="38" stroke="{border}" stroke-width="1" opacity="0.6"/>
+  <g>{"".join(soil_svg)}</g>
+  <g>{"".join(crops_svg)}</g>
+  <g>{"".join(waifus_svg)}</g>
+  <text x="{grid_x}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" fill="{text_muted}">{footer_left}</text>
+  <text x="{scale_x}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.2" fill="{text_muted}">Sprout</text>
+  {growth_key}
+  <text x="{scale_x + 124}" y="{foot_y}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.2" fill="{text_muted}">Giant</text>
+</svg>
+'''
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, f"waifu-harvest-{theme}.svg")
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(svg)
+    return out_path
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Generate animated Pixel Waifu Commit Harvest SVGs.")
+    parser.add_argument("--username", default=os.environ.get("GITHUB_USERNAME", "AI-yank"))
+    parser.add_argument("--out-dir", default="assets")
+    args = parser.parse_args()
+
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        try:
+            contrib_grid, total = fetch_github_contributions(args.username, token)
+            print(f"Fetched live contributions for {args.username}: {total} total ({len(contrib_grid[0])} weeks)")
+        except (urllib.error.URLError, RuntimeError, KeyError) as exc:
+            print(f"Warning: GraphQL fetch failed ({exc}); falling back to demo grid.")
+            contrib_grid, total = fallback_contributions()
+    else:
+        print("No GITHUB_TOKEN set; using deterministic demo grid (set GITHUB_TOKEN for live data).")
+        contrib_grid, total = fallback_contributions()
+
+    for theme in ("dark", "light"):
+        path = generate_harvest_svg(contrib_grid, total, args.username, args.out_dir, theme)
+        print(f"Wrote {path} ({os.path.getsize(path):,} bytes)")
+
+
+if __name__ == "__main__":
+    main()
