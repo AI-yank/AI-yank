@@ -751,6 +751,36 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
     for pi, pgrid in enumerate(lvl0_paddy):
         defs_svg.append(f'<g id="crop-paddy-{pi}">{grid_to_svg_rects(pgrid, lvl0_pal)}</g>')
 
+    # Easter Egg: Sansan (Kai's grey domestic shorthair tabby cat!) chasing a cat-food can!
+    sansan_pal = {
+        "O": "#222421", "G": "#9B9D96", "d": "#6A6C66", "S": "#454742",
+        "W": "#F5F6F2", "P": "#E5A59A", "E": "#B8C852", "e": "#1E201C",
+        "C": "#D64545", "M": "#CBD5E1",
+    }
+    def parse_free(lines):
+        w = max(len(r) for r in lines)
+        return [list(r.ljust(w, ".")) for r in lines]
+    sansan_f0 = parse_free([
+        "...........OO...OO..", "..........OPGO.OGPO.", "..OO......OGGSGSGGO.",
+        ".OGSO.....OGGGGGGGGO", ".OSGO.....OGEeGGEeGO", "..OGGO....OGWGPGGWGO",
+        "...OGGO..OOOWWWWWOO.", "...OGGGOOGGGSGGSGGGO", "....OGGGGGGSGGGGSGGO",
+        ".....OGGGGGGGGGGGWO.", ".....OdddGGGGGGWWWO.", ".....OGGOOdddOOGGGO.",
+        ".....OWO......OOWO..", ".....OO........OO...",
+    ])
+    sansan_f1 = parse_free([
+        "...........OO...OO..", ".OO.......OPGO.OGPO.", ".OSGO.....OGGSGSGGO.",
+        "..OGSO....OGGGGGGGGO", "..OGGO....OGEeGGEeGO", "...OGGO...OGWGPGGWGO",
+        "....OGGO.OOOWWWWWOO.", "....OGGOOGGGSGGSGGGO", ".....OGGGGGSGGGGSGGO",
+        ".....OGGGGGGGGGGGWO.", ".....OdddGGGGGGWWWO.", "......OGGOdddOGGGO..",
+        "......OWO.....OWO...", "......OO.......OO...",
+    ])
+    can_grid = parse_free([
+        ".OOOOO.", "OMMMMMO", "OCCCCCO", "OCMWMCO", "OCCCCCO", ".OOOOO.",
+    ])
+    defs_svg.append(f'<g id="sansan-f0">{grid_to_svg_rects(sansan_f0, sansan_pal)}</g>')
+    defs_svg.append(f'<g id="sansan-f1">{grid_to_svg_rects(sansan_f1, sansan_pal)}</g>')
+    defs_svg.append(f'<g id="sansan-can">{grid_to_svg_rects(can_grid, sansan_pal)}</g>')
+
     # -----------------------------------------------------------------------
     # 2D Organic Random-Wandering Paths (up, down, diagonal, left, right + pauses!)
     # Each waifu gets a different prime-ish loop duration so they never sync up.
@@ -989,6 +1019,26 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
       </g>
     </g>''')
 
+    # Sansan chasing a cat-food can across the bottom of the meadow!
+    sansan_y = grid_y + grid_h - 14
+    sansan_x0 = grid_x + 12
+    sansan_x1 = grid_x + grid_w - 48
+    sansan_svg = f'''
+    <g class="sansan-chase">
+      <g class="sansan-flip">
+        <g transform="scale(1.15)">
+          <ellipse cx="11" cy="14" rx="7" ry="1.5" fill="#000000" opacity="{0.36 if is_dark else 0.16}"/>
+          <use href="#sansan-f0" class="sf sf0"/>
+          <use href="#sansan-f1" class="sf sf1"/>
+          <g transform="translate(24, 7)" class="can-hop"><use href="#sansan-can"/></g>
+        </g>
+      </g>
+      <g transform="translate(13, -3)">
+        <rect x="-18" y="-8" width="36" height="9.5" rx="3" fill="{'#161b22' if is_dark else '#f6f8fa'}" stroke="#9B9D96" stroke-width="0.85" opacity="0.92"/>
+        <text x="0" y="-1.3" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="6.2" font-weight="700" fill="{'#C4C6BF' if is_dark else '#52544E'}">Sansan</text>
+      </g>
+    </g>'''
+
     legend_x = 438
     legend_items = []
     for i, cid in enumerate(chars):
@@ -1127,6 +1177,22 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
     {" ".join(rc_css)}
     .live-dot {{ animation: livePulse 1.4s ease-in-out infinite; }}
     @keyframes livePulse {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: 0.25; }} }}
+    .sf {{ opacity: 0; animation: catTrot 0.34s steps(1) infinite; }}
+    .sf0 {{ animation-delay: 0s; }}
+    .sf1 {{ animation-delay: -0.17s; }}
+    @keyframes catTrot {{ 0%, 49.99% {{ opacity: 1; }} 50%, 100% {{ opacity: 0; }} }}
+    .sansan-chase {{ animation: sansanRun 17s linear infinite; }}
+    @keyframes sansanRun {{
+      0%   {{ transform: translate({sansan_x0}px, {sansan_y}px); }}
+      48%  {{ transform: translate({sansan_x1}px, {sansan_y - 18}px); }}
+      50%  {{ transform: translate({sansan_x1}px, {sansan_y - 18}px); }}
+      98%  {{ transform: translate({sansan_x0}px, {sansan_y}px); }}
+      100% {{ transform: translate({sansan_x0}px, {sansan_y}px); }}
+    }}
+    .sansan-flip {{ transform-origin: 14px 0px; animation: sansanDir 17s steps(1) infinite; }}
+    @keyframes sansanDir {{ 0%, 49.99% {{ transform: scaleX(1); }} 50%, 99.99% {{ transform: scaleX(-1); }} 100% {{ transform: scaleX(1); }} }}
+    .can-hop {{ animation: canBounce 0.6s ease-in-out infinite; }}
+    @keyframes canBounce {{ 0%, 100% {{ transform: translate(24px, 7px); }} 50% {{ transform: translate(26px, 4px); }} }}
     .breeze {{
       transform-origin: 6.5px 11px;
       animation-name: windSway;
@@ -1183,7 +1249,7 @@ def generate_harvest_svg(contrib_grid, total_contribs, username, out_dir, theme=
   <g>{"".join(garden_bed_svg)}</g>
   <g>{"".join(soil_svg)}</g>
   <g>{"".join(crops_svg)}</g>
-  <g>{"".join(waifus_svg)}</g>
+  <g>{"".join(waifus_svg)}{sansan_svg}</g>
   <g>{"".join(sparkles_svg)}</g>
 
   <!-- Live Harvest Competition Scoreboard -->
